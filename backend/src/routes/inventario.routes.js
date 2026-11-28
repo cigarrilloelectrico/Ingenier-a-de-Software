@@ -9,12 +9,13 @@ import {
 
 const router = Router();
 
-// El inventario es solo para funcionarios: el alumno nunca lo ve (antifraude) y el administrador no opera objetos (RF32)
+// El alumno nunca ve el inventario (antifraude)
 router.use(authMiddleware);
-router.use(authorizeRoles("Funcionario"));
 
-router.get("/", visualizarInventarioController);
-router.post("/", subirFotos, registrarObjetoController);
-router.patch("/:id", actualizarObjetoController);
+// Consulta: el funcionario y el administrador; el administrador solo mira, para supervisar los recintos (RF32)
+router.get("/", authorizeRoles("Funcionario", "Administrador"), visualizarInventarioController);
+// Registrar y corregir objetos es solo del funcionario: queda a su nombre y el administrador no opera objetos (RF32)
+router.post("/", authorizeRoles("Funcionario"), subirFotos, registrarObjetoController);
+router.patch("/:id", authorizeRoles("Funcionario"), actualizarObjetoController);
 
 export default router;
