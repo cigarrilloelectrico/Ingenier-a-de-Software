@@ -3,9 +3,10 @@ import { prisma } from "../src/config/configDb.js";
 // Datos de prueba para ver el inventario en desarrollo. Se puede correr varias veces sin duplicar datos.
 
 const RECINTOS = [
-  { nombre: "AC", latitud: -36.8295, longitud: -73.0367, horarioAtencion: "Lunes a viernes 09:00 - 18:00" },
-  { nombre: "Gantes", latitud: -36.8302, longitud: -73.0349, horarioAtencion: "Lunes a viernes 08:30 - 17:30" },
-  { nombre: "Biblioteca Central", latitud: -36.8288, longitud: -73.0375, horarioAtencion: "Lunes a sábado 08:00 - 20:00" },
+  // Coordenadas reales de los edificios del campus Concepción (OpenStreetMap)
+  { nombre: "AC", latitud: -36.82226, longitud: -73.01101, horarioAtencion: "Lunes a viernes 09:00 - 18:00" },
+  { nombre: "Gantes", latitud: -36.82181, longitud: -73.01388, horarioAtencion: "Lunes a viernes 08:30 - 17:30" },
+  { nombre: "Biblioteca Central", latitud: -36.82153, longitud: -73.01177, horarioAtencion: "Lunes a sábado 08:00 - 20:00" },
 ];
 
 const TIPOS_OBJETO = ["Mochila", "Celular", "Audífonos", "Billetera", "Llaves", "Polerón"];
