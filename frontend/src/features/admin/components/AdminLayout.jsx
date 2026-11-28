@@ -1,17 +1,19 @@
 import { Outlet } from "react-router-dom";
-import { UsersIcon, MapPinIcon, ArchiveBoxIcon } from "@heroicons/react/24/outline";
+import { UsersIcon, MapPinIcon, ArchiveBoxIcon, AcademicCapIcon } from "@heroicons/react/24/outline";
 import Sidebar from "../../../components/Sidebar";
 import { useSesion } from "../../../hooks/useSesion";
 
 const ICONO_FUNCIONARIOS = <UsersIcon className="h-5 w-5" strokeWidth={1.8} />;
 const ICONO_RECINTOS = <MapPinIcon className="h-5 w-5" strokeWidth={1.8} />;
 const ICONO_INVENTARIO = <ArchiveBoxIcon className="h-5 w-5" strokeWidth={1.8} />;
+const ICONO_ALUMNOS = <AcademicCapIcon className="h-5 w-5" strokeWidth={1.8} />;
 
 // Enlaces del menú del administrador; agregar aquí cada pantalla nueva
 const ENLACES = [
   { ruta: "/admin/funcionarios", texto: "Funcionarios", icono: ICONO_FUNCIONARIOS },
   { ruta: "/admin/recintos", texto: "Recintos", icono: ICONO_RECINTOS },
   { ruta: "/admin/inventario", texto: "Inventario", icono: ICONO_INVENTARIO },
+  { ruta: "/admin/alumnos", texto: "Alumnos", icono: ICONO_ALUMNOS },
 ];
 
 // Estructura de todas las pantallas del administrador: barra lateral + contenido

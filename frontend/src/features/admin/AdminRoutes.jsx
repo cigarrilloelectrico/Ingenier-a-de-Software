@@ -3,6 +3,7 @@ import AdminLayout from "./components/AdminLayout";
 import Funcionarios from "./pages/Funcionarios";
 import Recintos from "./pages/Recintos";
 import Inventario from "../funcionario/pages/Inventario";
+import Alumnos from "./pages/Alumnos";
 
 // Rutas de la vista del administrador; todas cuelgan de /admin y comparten la barra lateral
 export default function AdminRoutes() {
@@ -14,6 +15,7 @@ export default function AdminRoutes() {
         <Route path="recintos" element={<Recintos />} />
         {/* El administrador consulta el inventario sin poder registrar ni corregir objetos */}
         <Route path="inventario" element={<Inventario soloLectura />} />
+        <Route path="alumnos" element={<Alumnos />} />
       </Route>
     </Routes>
   );

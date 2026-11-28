@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
-import { ArchiveBoxIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import { ArchiveBoxIcon, MagnifyingGlassIcon, AcademicCapIcon } from "@heroicons/react/24/outline";
 import Sidebar from "../../../components/Sidebar";
 import CambiarPasswordTemporal from "./CambiarPasswordTemporal";
 import { useSesion } from "../../../hooks/useSesion";
 
 const ICONO_INVENTARIO = <ArchiveBoxIcon className="h-5 w-5" strokeWidth={1.8} />;
 const ICONO_COINCIDENCIAS = <MagnifyingGlassIcon className="h-5 w-5" strokeWidth={1.8} />;
+const ICONO_ALUMNOS = <AcademicCapIcon className="h-5 w-5" strokeWidth={1.8} />;
 
 // Enlaces del menú del funcionario; agregar aquí cada pantalla nueva
 const ENLACES = [
   { ruta: "/funcionario/inventario", texto: "Inventario", icono: ICONO_INVENTARIO },
   { ruta: "/funcionario/coincidencias", texto: "Coincidencias", icono: ICONO_COINCIDENCIAS },
+  { ruta: "/funcionario/alumnos", texto: "Alumnos", icono: ICONO_ALUMNOS },
 ];
 
 // Estructura de todas las pantallas del funcionario: barra lateral + contenido
