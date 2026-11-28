@@ -1,13 +1,21 @@
-// Only from a verificacion with resultado = NoAcreditada (RF25). Never edited or deleted:
-// unlocking the account (RF41) sets vigente = false so the counter resets but history stays.
+// Assigned directly by a funcionario from the student's record (RF25 as adjusted); verificacionId is optional
+// so a strike can also come from a failed in-person verification once that flow exists.
+// Never edited or deleted: unlocking the account (RF41) sets vigente = false so the counter resets but history stays.
 model Strike {
   strikeId       Int      @id @default(autoincrement())
-  verificacionId Int      @unique
+  alumnoId       Int
   funcionarioId  Int
+  // Recinto of the funcionario when the strike was assigned (RF26 shows where it happened)
+  recintoId      Int
+  verificacionId Int?     @unique
   motivo         String   @db.VarChar(500)
   vigente        Boolean  @default(true)
   createdAt      DateTime @default(now())
 
-  verificacion Verificacion @relation(fields: [verificacionId], references: [verificacionId])
-  funcionario  Usuario      @relation(fields: [funcionarioId], references: [usuarioId])
+  alumno       Usuario       @relation("StrikesRecibidos", fields: [alumnoId], references: [usuarioId])
+  funcionario  Usuario       @relation("StrikesAsignados", fields: [funcionarioId], references: [usuarioId])
+  recinto      Recinto       @relation(fields: [recintoId], references: [recintoId])
+  verificacion Verificacion? @relation(fields: [verificacionId], references: [verificacionId])
+
+  @@index([alumnoId, vigente])
 }

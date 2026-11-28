@@ -29,7 +29,8 @@ model Usuario {
   citaciones          Citacion[]
   verificaciones      Verificacion[]
   entregas            Entrega[]
-  strikesAsignados    Strike[]
+  strikesAsignados    Strike[]       @relation("StrikesAsignados")
+  strikesRecibidos    Strike[]       @relation("StrikesRecibidos")
   notificaciones      Notificacion[]
   bitacoras           Bitacora[]
   codigosVerificacion CodigoVerificacion[]
