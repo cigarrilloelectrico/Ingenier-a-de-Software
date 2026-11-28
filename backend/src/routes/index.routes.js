@@ -17,6 +17,7 @@ export function routerApi(app) {
   router.use("/recintos", recintoRouter);
   router.use("/avisos", avisoRouter);
   router.use("/match", matchRouter);
+  router.use("/tipos-objeto", tipoObjetoRouter);
   router.use("/funcionarios", funcionarioRouter);
   router.use("/bitacora", bitacoraRouter);
   router.use("/alumnos", alumnoRouter);
