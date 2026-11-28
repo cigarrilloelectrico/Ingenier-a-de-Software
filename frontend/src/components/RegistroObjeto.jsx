@@ -34,10 +34,7 @@ function RegistroObjeto() {
         setTiposObjeto(respuestaTipos.data);
         setRecintos(respuestaRecintos.data);
       } catch (error) {
-        setError(
-          error.response?.data?.message ||
-            'No se pudieron cargar los tipos de objeto y recintos.'
-        );
+        setError(error.message || 'No se pudieron cargar los tipos de objeto y recintos.');
       }
     }
 
@@ -102,10 +99,7 @@ function RegistroObjeto() {
 
       setFotos([]);
     } catch (error) {
-      setError(
-        error.response?.data?.message ||
-          'No se pudo registrar el objeto.'
-      );
+      setError(error.message || 'No se pudo registrar el objeto.');
     } finally {
       setCargando(false);
     }
