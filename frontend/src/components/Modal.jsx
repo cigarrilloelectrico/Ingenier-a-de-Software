@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 
 // Ventana sobre la pantalla. Si no recibe onCerrar, no se puede cerrar (ej: cambio obligatorio de contraseña)
-export default function Modal({ titulo, descripcion, onCerrar, children }) {
+// "anchoMaximo" permite ventanas más anchas, como la ficha de un alumno
+export default function Modal({ titulo, descripcion, onCerrar, children, anchoMaximo = "max-w-md" }) {
   // Escape cierra la ventana, igual que el botón Cancelar
   useEffect(() => {
     if (!onCerrar) return;
@@ -19,7 +20,7 @@ export default function Modal({ titulo, descripcion, onCerrar, children }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="titulo-modal"
-        className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl ring-1 ring-slate-200"
+        className={`w-full ${anchoMaximo} rounded-xl bg-white p-6 shadow-xl ring-1 ring-slate-200`}
       >
         <h2 id="titulo-modal" className="text-lg font-semibold text-slate-900">{titulo}</h2>
         {descripcion && <p className="mt-1 text-sm text-slate-500">{descripcion}</p>}
