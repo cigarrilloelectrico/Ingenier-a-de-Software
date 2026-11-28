@@ -4,23 +4,25 @@ import { useRecintos } from "../../../hooks/useRecintos";
 import TablaFuncionarios from "../components/TablaFuncionarios";
 import FormularioFuncionario from "../components/FormularioFuncionario";
 import CambiarRecintoModal from "../components/CambiarRecintoModal";
-import CampoSelect from "../../../components/CampoSelect";
 import ModalConfirmacion from "../../../components/ModalConfirmacion";
 import { ESTILO_BOTON_PRIMARIO } from "../../../components/estilosBotones";
 import { desactivarFuncionarioService, reactivarFuncionarioService } from "../services/funcionario.services";
-
-const OPCIONES_ESTADO = [
-  { valor: "Activo", texto: "Activo" },
-  { valor: "Desactivado", texto: "Desactivado" },
-];
+import { coincideBusqueda } from "../../../utils/busqueda";
+import Toast from "../../../components/Toast";
 
 function nombreCompleto(funcionario) {
   return `${funcionario.nombre} ${funcionario.apellidos}`;
 }
 
+function coincide(funcionario, busqueda) {
+  const datos = [funcionario.nombre, funcionario.apellidos, funcionario.rut, funcionario.correo, funcionario.recinto?.nombre];
+  return coincideBusqueda(datos, busqueda);
+}
+
 // Padrón de funcionarios del administrador (RF35 a RF38)
 export default function Funcionarios() {
-  const { funcionarios, filtros, loading, error, cambiarFiltro, limpiarFiltros, recargar } = useFuncionarios();
+  const { funcionarios, loading, error, recargar } = useFuncionarios();
+  const [busqueda, setBusqueda] = useState("");
   const { recintos } = useRecintos();
   // Modal abierto: { tipo: "agregar" | "recinto" | "desactivar", funcionario }
   const [modal, setModal] = useState(null);
@@ -61,19 +63,16 @@ export default function Funcionarios() {
     }
   };
 
-  // En el filtro aparecen también los recintos desactivados, marcados
-  const opcionesRecinto = recintos.map((recinto) => ({
-    valor: recinto.recintoId,
-    texto: recinto.estado === "Activo" ? recinto.nombre : `${recinto.nombre} (desactivado)`,
-  }));
-  const hayFiltros = filtros.recintoId !== "" || filtros.estado !== "";
-  const textoCantidad = funcionarios.length === 1 ? "1 funcionario" : `${funcionarios.length} funcionarios`;
+  // Se busca por nombre, rut, correo o recinto mientras se escribe
+  const funcionariosVisibles = funcionarios.filter((funcionario) => coincide(funcionario, busqueda));
+  const textoCantidad =
+    funcionariosVisibles.length === 1 ? "1 funcionario" : `${funcionariosVisibles.length} funcionarios`;
 
   return (
     <div>
       {/* Encabezado */}
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Funcionarios</h1>
             <p className="text-sm text-slate-500">Cuentas de quienes reciben y entregan objetos en cada recinto</p>
@@ -84,45 +83,19 @@ export default function Funcionarios() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-6 py-6">
-        {/* Resultado de la última acción */}
-        {aviso && (
-          <div
-            role="status"
-            className={`flex items-start justify-between gap-4 rounded-xl border p-4 text-sm ${
-              aviso.tipo === "exito" ? "border-green-200 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-700"
-            }`}
-          >
-            <p>{aviso.texto}</p>
-            <button type="button" onClick={() => setAviso(null)} className="shrink-0 font-medium hover:underline">
-              Cerrar
-            </button>
-          </div>
-        )}
+      <main className="space-y-6 px-6 py-6">
+        {/* Resultado de la última acción, como notificación arriba a la derecha */}
+        <Toast aviso={aviso} onCerrar={() => setAviso(null)} />
 
-        {/* Filtros */}
-        <section className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Filtros</h2>
-            <button onClick={limpiarFiltros} className="text-sm font-medium text-blue-700 hover:text-blue-900">
-              Limpiar filtros
-            </button>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <CampoSelect
-              etiqueta="Recinto"
-              valor={filtros.recintoId}
-              onCambiar={(valor) => cambiarFiltro("recintoId", valor)}
-              opciones={opcionesRecinto}
-            />
-            <CampoSelect
-              etiqueta="Estado"
-              valor={filtros.estado}
-              onCambiar={(valor) => cambiarFiltro("estado", valor)}
-              opciones={OPCIONES_ESTADO}
-            />
-          </div>
-        </section>
+        {/* Búsqueda */}
+        <input
+          type="search"
+          value={busqueda}
+          onChange={(evento) => setBusqueda(evento.target.value)}
+          placeholder="Buscar por nombre, rut, correo o recinto"
+          aria-label="Buscar funcionario"
+          className="w-full max-w-md rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-600/10"
+        />
 
         {/* Error del backend (ej: sesión expirada) */}
         {error && <p className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</p>}
@@ -131,20 +104,20 @@ export default function Funcionarios() {
         {loading && <p className="p-8 text-center text-slate-500">Cargando funcionarios...</p>}
 
         {/* Sin resultados */}
-        {!loading && !error && funcionarios.length === 0 && (
+        {!loading && !error && funcionariosVisibles.length === 0 && (
           <p className="rounded-xl bg-white p-8 text-center text-slate-500 shadow-sm ring-1 ring-slate-200">
-            {hayFiltros
-              ? "Ningún funcionario coincide con los filtros."
+            {busqueda.trim()
+              ? "Ningún funcionario coincide con la búsqueda."
               : "Todavía no hay funcionarios. Agrega el primero para que su recinto pueda recibir objetos."}
           </p>
         )}
 
         {/* Tabla */}
-        {!loading && funcionarios.length > 0 && (
+        {!loading && funcionariosVisibles.length > 0 && (
           <section className="space-y-2">
             <p className="text-sm text-slate-500">{textoCantidad}</p>
             <TablaFuncionarios
-              funcionarios={funcionarios}
+              funcionarios={funcionariosVisibles}
               onCambiarRecinto={(funcionario) => setModal({ tipo: "recinto", funcionario })}
               onDesactivar={(funcionario) => setModal({ tipo: "desactivar", funcionario })}
               onReactivar={reactivar}

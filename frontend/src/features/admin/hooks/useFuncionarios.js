@@ -1,25 +1,18 @@
 import { useEffect, useState } from "react";
 import { obtenerFuncionariosService } from "../services/funcionario.services";
 
-const FILTROS_INICIALES = { recintoId: "", estado: "" };
-
+// Trae todos los funcionarios; la búsqueda se hace en la pantalla, sobre esta lista
 export function useFuncionarios() {
   const [funcionarios, setFuncionarios] = useState([]);
-  const [filtros, setFiltros] = useState(FILTROS_INICIALES);
+  const [recarga, setRecarga] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Vuelve a cargar cada vez que cambia un filtro
+  // Carga al abrir la pantalla y cada vez que se pide recargar
   useEffect(() => {
     const fetchFuncionarios = async () => {
       try {
-        // Los selects vacíos ("") no se envían: el backend solo filtra por lo que viene
-        const params = {
-          recintoId: filtros.recintoId || undefined,
-          estado: filtros.estado || undefined,
-        };
-
-        const respuesta = await obtenerFuncionariosService(params);
+        const respuesta = await obtenerFuncionariosService();
         setFuncionarios(respuesta.data || []);
         setError(null);
       } catch (errorCarga) {
@@ -30,22 +23,12 @@ export function useFuncionarios() {
     };
 
     fetchFuncionarios();
-  }, [filtros]);
-
-  const cambiarFiltro = (nombre, valor) => {
-    setLoading(true);
-    setFiltros({ ...filtros, [nombre]: valor });
-  };
-
-  const limpiarFiltros = () => {
-    setLoading(true);
-    setFiltros(FILTROS_INICIALES);
-  };
+  }, [recarga]);
 
   // Después de una acción (agregar, desactivar...) la tabla se actualiza sin mostrar "Cargando"
   const recargar = () => {
-    setFiltros({ ...filtros });
+    setRecarga(recarga + 1);
   };
 
-  return { funcionarios, filtros, loading, error, cambiarFiltro, limpiarFiltros, recargar };
+  return { funcionarios, loading, error, recargar };
 }
