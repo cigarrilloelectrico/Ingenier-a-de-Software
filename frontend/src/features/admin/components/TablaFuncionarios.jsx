@@ -1,3 +1,4 @@
+import Avatar from "../../../components/Avatar";
 // Color de la etiqueta según el estado de la cuenta
 const ESTILOS_ESTADO = {
   Activo: "bg-green-100 text-green-800",
@@ -33,11 +34,16 @@ export default function TablaFuncionarios({ funcionarios, onCambiarRecinto, onDe
             return (
               <tr key={funcionario.usuarioId} className="align-top">
                 <td className="px-4 py-3">
-                  <p className="font-medium text-slate-900">{funcionario.nombre} {funcionario.apellidos}</p>
-                  <p className="text-slate-500">{funcionario.correo}</p>
+                  <div className="flex items-center gap-3">
+                    <Avatar persona={funcionario} />
+                    <div>
+                      <p className="font-medium text-slate-900">{funcionario.nombre} {funcionario.apellidos}</p>
+                      <p className="text-slate-500">{funcionario.correo}</p>
+                    </div>
+                  </div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-slate-700">{funcionario.rut}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-slate-700">{funcionario.recinto?.nombre}</td>
+                <td className="min-w-[9rem] px-4 py-3 text-slate-700">{funcionario.recinto?.nombre}</td>
                 <td className="px-4 py-3">
                   <div className="flex flex-col items-start gap-1 whitespace-nowrap">
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${ESTILOS_ESTADO[funcionario.estado]}`}>
@@ -55,7 +61,7 @@ export default function TablaFuncionarios({ funcionarios, onCambiarRecinto, onDe
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-slate-700">{ultimoIngreso}</td>
                 <td className="px-4 py-3">
-                  <div className="flex flex-wrap justify-end gap-1">
+                  <div className="flex justify-end gap-1 whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => onCambiarRecinto(funcionario)}

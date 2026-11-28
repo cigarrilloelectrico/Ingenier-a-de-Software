@@ -14,4 +14,5 @@ model Recinto {
   avisos          Aviso[]
   objetosCustodia Objeto[]  @relation("ObjetoCustodia")
   objetosHallazgo Objeto[]  @relation("ObjetoHallazgo")
+  strikes         Strike[]
 }

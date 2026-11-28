@@ -120,7 +120,7 @@ El usuario logueado con rol de funcionario registra en el inventario un objeto q
 
 ### RF16 Consulta del inventario general
 
-El usuario logueado con rol de funcionario consulta el inventario completo de objetos de todos los recintos, viendo de cada uno su tipo, color, señas, fotografía, recinto donde está depositado, fecha de ingreso, antigüedad en custodia y estado. El sistema presenta el listado en páginas de veinte objetos, permite filtrar por recinto, tipo, estado y rango de fechas de ingreso, y ordenar por antigüedad o por fecha de ingreso. La consulta es transversal a la Universidad y no se restringe a su propio recinto, para que el funcionario pueda reconocer un objeto declarado por un alumno aunque esté depositado en otro recinto.
+El usuario logueado con rol de funcionario consulta el inventario completo de objetos de todos los recintos, viendo de cada uno su tipo, color, señas, fotografía, recinto donde está depositado, fecha de ingreso, antigüedad en custodia y estado. El sistema presenta el listado en páginas de veinte objetos, ordenado por fecha de ingreso desde el más reciente, sin filtros en pantalla. La consulta es transversal a la Universidad y no se restringe a su propio recinto, para que el funcionario pueda reconocer un objeto declarado por un alumno aunque esté depositado en otro recinto.
 
 ### RF17 Consulta del detalle y del historial de un objeto
 
@@ -164,7 +164,7 @@ El usuario logueado con rol de funcionario registra la entrega del objeto al alu
 
 ### RF25 Asignación de un strike
 
-El usuario logueado con rol de funcionario asigna un strike al alumno desde una verificación cuya resolución registrada es propiedad no acreditada, escribiendo un motivo de entre 20 y 500 caracteres que queda visible para el sancionado. El sistema habilita esta acción únicamente sobre verificaciones con esa resolución y la rechaza en cualquier otro caso. El sistema no asigna strikes por su cuenta ni los deriva automáticamente de una verificación fallida, porque no toda verificación fallida es un intento de fraude y puede tratarse de una confusión de buena fe: es siempre una acción deliberada del funcionario. Asignado el strike, queda registrado con su fecha, su motivo, el funcionario que lo asignó y el aviso que lo originó, el alumno recibe la notificación correspondiente, el objeto vuelve a estado disponible y el aviso pasa a estado rechazado.
+El usuario logueado con rol de funcionario busca a un alumno por su rut, su nombre o su correo institucional y le asigna un strike directamente desde el listado de alumnos, escribiendo un motivo de entre 20 y 500 caracteres que queda visible para el sancionado. El sistema rechaza la asignación si el motivo no cumple ese largo o si la cuenta del alumno ya está bloqueada, y antes de confirmar el tercer strike advierte al funcionario que la cuenta se bloqueará. El sistema no asigna strikes por su cuenta ni los deriva automáticamente de una verificación fallida, porque no toda verificación fallida es un intento de fraude y puede tratarse de una confusión de buena fe: es siempre una acción deliberada del funcionario. Asignado el strike, queda registrado con su fecha, su motivo, el alumno sancionado, el funcionario que lo asignó y el recinto de ese funcionario; cuando el strike surge de una verificación presencial, queda además asociado a ella.
 
 ### RF26 Consulta por el funcionario de los strikes de un alumno
 
@@ -190,7 +190,7 @@ El usuario logueado con rol de alumno recibe una notificación del sistema cada 
 
 ## Administración de la plataforma
 
-El administrador corresponde a Rectoría y **administra la plataforma, no opera el proceso de objetos perdidos**. Da de alta los recintos y los funcionarios, sostiene los catálogos, corrige lo que los demás roles no pueden corregir y levanta los bloqueos de cuenta. No ingresa objetos al inventario, no consulta el foro de avisos, no cita alumnos, no entrega objetos y no asigna ni revoca strikes: esas acciones son del funcionario y quedan a su nombre, y trasladarlas al administrador rompería la cadena de responsabilidad que el resto del documento construye.
+El administrador corresponde a Rectoría y **administra la plataforma, no opera el proceso de objetos perdidos**. Da de alta los recintos y los funcionarios, sostiene los catálogos, corrige lo que los demás roles no pueden corregir y levanta los bloqueos de cuenta. Puede consultar el inventario para supervisar los recintos, pero no ingresa objetos al inventario ni los corrige, no consulta el foro de avisos, no cita alumnos, no entrega objetos y no asigna ni revoca strikes: esas acciones son del funcionario y quedan a su nombre, y trasladarlas al administrador rompería la cadena de responsabilidad que el resto del documento construye.
 
 Esa frontera tiene una consecuencia que conviene anticipar. El administrador puede corregir el rut de un alumno y puede desbloquear su cuenta, pero no puede eliminar un strike ni revertir una entrega: lo primero es un dato mal escrito y lo segundo es la actuación registrada de un funcionario. Por eso las acciones del administrador sobre cuentas y datos quedan asentadas en una bitácora propia.
 
@@ -200,7 +200,7 @@ El usuario con rol de administrador inicia sesión ingresando el correo instituc
 
 ### RF32 Ámbito del administrador
 
-El usuario logueado con rol de administrador actúa sobre la totalidad de la Universidad y no está asignado a ningún recinto, a diferencia del funcionario, que consulta todo pero solo actúa sobre su recinto asignado. El sistema le da acceso a la administración de recintos, funcionarios, cuentas de alumno, catálogos y bitácora, y le niega el acceso al inventario de objetos, al foro de avisos, a las citaciones, a las entregas y a la asignación de strikes, rechazando en el servidor cualquiera de esas operaciones aunque la petición se construya por fuera de la interfaz. El administrador tampoco publica avisos ni retira objetos: su cuenta no tiene rol de alumno y el sistema no le ofrece esas funciones.
+El usuario logueado con rol de administrador actúa sobre la totalidad de la Universidad y no está asignado a ningún recinto, a diferencia del funcionario, que consulta todo pero solo actúa sobre su recinto asignado. El sistema le da acceso a la administración de recintos, funcionarios, cuentas de alumno, catálogos y bitácora, y a la consulta del inventario de objetos de toda la Universidad en modo de solo lectura, igual al listado que ve el funcionario, porque mirar el inventario no deja ninguna actuación a su nombre y le permite supervisar los recintos, por ejemplo antes de desactivar uno que aún tiene objetos en custodia. Le niega el ingreso y la corrección de objetos, el foro de avisos, las citaciones, las entregas y la asignación de strikes, rechazando en el servidor cualquiera de esas operaciones aunque la petición se construya por fuera de la interfaz. El administrador tampoco publica avisos ni retira objetos: su cuenta no tiene rol de alumno y el sistema no le ofrece esas funciones.
 
 ### RF33 Creación de un recinto
 
