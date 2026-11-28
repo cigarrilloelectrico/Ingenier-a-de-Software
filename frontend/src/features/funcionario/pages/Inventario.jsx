@@ -1,14 +1,27 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
 import { useInventario } from "../hooks/useInventario";
 import { ESTILO_BOTON_PRIMARIO } from "../../../components/estilosBotones";
 import ObjetoCard from "../components/ObjetoCard";
+import RegistroObjeto from "../../../components/RegistroObjeto";
+import Toast from "../../../components/Toast";
 
 const ESTILO_BOTON_PAGINA =
   "rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40";
 
 // "soloLectura": el administrador ve el mismo inventario, pero sin el botón para registrar objetos
 export default function Inventario({ soloLectura = false }) {
-  const { objetos, filtros, loading, error, paginaSiguiente, paginaAnterior, hayPaginaSiguiente, hayPaginaAnterior } = useInventario();
+  const { objetos, filtros, loading, error, paginaSiguiente, paginaAnterior, hayPaginaSiguiente, hayPaginaAnterior, recargar } =
+    useInventario();
+  const [registrando, setRegistrando] = useState(false);
+  // Resultado del último registro: { tipo: "exito" | "error", texto }
+  const [aviso, setAviso] = useState(null);
+
+  // Cierra la ventana, avisa y muestra el objeto nuevo en el inventario
+  const objetoRegistrado = (texto) => {
+    setRegistrando(false);
+    setAviso({ tipo: "exito", texto });
+    recargar();
+  };
 
   return (
     <div>
@@ -20,9 +33,9 @@ export default function Inventario({ soloLectura = false }) {
             <p className="text-sm text-slate-500">Objetos encontrados en todos los recintos</p>
           </div>
           {!soloLectura && (
-            <Link to="/funcionario/registrar-objeto" className={ESTILO_BOTON_PRIMARIO}>
+            <button type="button" onClick={() => setRegistrando(true)} className={ESTILO_BOTON_PRIMARIO}>
               Registrar objeto
-            </Link>
+            </button>
           )}
         </div>
       </header>
@@ -63,6 +76,9 @@ export default function Inventario({ soloLectura = false }) {
           </button>
         </nav>
       </main>
+
+      {registrando && <RegistroObjeto onRegistrado={objetoRegistrado} onCerrar={() => setRegistrando(false)} />}
+      <Toast aviso={aviso} onCerrar={() => setAviso(null)} />
     </div>
   );
 }
