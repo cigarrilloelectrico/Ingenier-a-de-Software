@@ -23,7 +23,7 @@ export default function Coincidencias() {
   return (
     <div>
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-6 py-4">
+        <div className="px-6 py-4">
           <h1 className="text-2xl font-bold text-slate-900">Coincidencias</h1>
           <p className="text-sm text-slate-500">
             Avisos de pérdida que podrían corresponder a un objeto. Es una ayuda: la decisión es del funcionario (RF20).
@@ -31,7 +31,7 @@ export default function Coincidencias() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-6 py-6">
+      <main className="space-y-6 px-6 py-6">
         <form onSubmit={enviar} className="flex flex-wrap items-end gap-3 rounded-xl bg-white p-4 shadow-sm">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
             ID del objeto
