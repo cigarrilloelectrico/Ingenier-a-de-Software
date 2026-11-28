@@ -183,6 +183,54 @@ async function main() {
       estado: 'Publicado' },
   });
 
+  // Alumno bloqueado por tres strikes, para probar el desbloqueo desde Rectoría (pantalla Alumnos del administrador)
+  const alumnoBloqueado = await prisma.usuario.upsert({
+    where: { correo: 'bloqueado@alumnos.ubiobio.cl' },
+    update: {},
+    create: {
+      correo: 'bloqueado@alumnos.ubiobio.cl',
+      rol: 'Alumno',
+      estado: 'Bloqueado',
+      nombre: 'Martina',
+      apellidos: 'Rojas Fuentes',
+      rut: '20.123.456-7',
+      passwordHash,
+    },
+  });
+
+  // Los strikes no se editan ni se borran: se crean solo la primera vez que corre la seed
+  const strikesDelBloqueado = await prisma.strike.count({ where: { alumnoId: alumnoBloqueado.usuarioId } });
+  if (strikesDelBloqueado === 0) {
+    const motivos = [
+      'Intentó retirar un celular describiendo una funda que no correspondía al objeto.',
+      'Reclamó una mochila ajena; no supo indicar ninguna de sus señas particulares.',
+      'Volvió a reclamar un objeto ajeno usando datos de un aviso de otro alumno.',
+    ];
+    for (const motivo of motivos) {
+      await prisma.strike.create({
+        data: {
+          alumnoId: alumnoBloqueado.usuarioId,
+          funcionarioId: funcionario.usuarioId,
+          recintoId: recintoFACE.recintoId,
+          motivo,
+        },
+      });
+    }
+  }
+
+  // Su aviso quedó inactivo por el bloqueo; al desbloquear debe volver a "Publicado"
+  await prisma.aviso.upsert({
+    where: { avisoId: 9005 }, update: {},
+    create: { avisoId: 9005,
+      alumnoId: alumnoBloqueado.usuarioId,
+      tipoObjetoId: tipoTelefono.tipoObjetoId,
+      recintoId: recintoFACE.recintoId,
+      color: 'Blanco',
+      descripcion: 'Audífonos blancos en su estuche',
+      fechaPerdida: new Date('2026-10-02'),
+      estado: 'Inactivo' },
+  });
+
   console.log('✅ Datos de prueba cargados correctamente.');
   console.log(`Objeto ID: ${objeto.objetoId} | Aviso ID: ${aviso.avisoId}`);
 }
