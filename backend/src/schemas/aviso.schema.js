@@ -59,3 +59,12 @@ export const crearAvisoSchema = z.object({
       }
     ),
 });
+
+export const cerrarAvisoSchema = z.object({
+  motivoCierre: z.enum(["Recuperado", "ErrorAlDeclarar"]),
+  comentarioCierre: z
+    .string()
+    .trim()
+    .max(200, "El comentario no puede exceder los 200 caracteres")
+    .optional(),
+});

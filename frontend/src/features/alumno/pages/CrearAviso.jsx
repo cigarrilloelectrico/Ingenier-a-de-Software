@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useCatalogosAviso } from "../hooks/useCatalogosAviso";
 import { crearAvisoService } from "../services/aviso.services";
 import CampoSelect from "../../../components/CampoSelect";
@@ -38,6 +39,7 @@ export default function CrearAviso() {
   const [valores, setValores] = useState(crearFormularioInicial);
   const [fotografia, setFotografia] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
+  const entradaFotoRef = useRef(null);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState(null);
   const [avisoCreado, setAvisoCreado] = useState(null);
@@ -52,7 +54,19 @@ export default function CrearAviso() {
   const cambiarFotografia = (archivo) => {
     setFotografia(archivo);
     setPreviewUrl(archivo ? URL.createObjectURL(archivo) : null);
+    if (!archivo && entradaFotoRef.current) entradaFotoRef.current.value = "";
   };
+  const botonQuitarFoto = (
+    <button
+      type="button"
+      onClick={() => cambiarFotografia(null)}
+      aria-label="Quitar foto"
+      title="Quitar foto"
+      className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow ring-1 ring-slate-200 transition hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+    >
+      <XMarkIcon className="h-4 w-4" aria-hidden="true" />
+    </button>
+  );
 
   const nombreTipoObjeto = tiposObjeto.find((t) => String(t.tipoObjetoId) === String(valores.tipoObjetoId))?.nombre;
   const nombreRecinto = recintos.find((r) => String(r.recintoId) === String(valores.recintoId))?.nombre;
@@ -199,6 +213,7 @@ export default function CrearAviso() {
               <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Foto (opcional)</span>
               <div className="flex items-center gap-3">
                 <input
+                  ref={entradaFotoRef}
                   id="fotografia-aviso"
                   type="file"
                   accept="image/jpeg,image/png"
@@ -215,7 +230,12 @@ export default function CrearAviso() {
                   {fotografia?.name || "Ningún archivo seleccionado"}
                 </span>
               </div>
-              {previewUrl && <img src={previewUrl} alt="Vista previa" className="mt-2 h-32 w-32 rounded-lg object-cover" />}
+              {previewUrl && (
+                <div className="relative mt-2 h-32 w-32">
+                  <img src={previewUrl} alt="Vista previa" className="h-full w-full rounded-lg object-cover" />
+                  {botonQuitarFoto}
+                </div>
+              )}
             </div>
 
             <button type="submit" className={`${ESTILO_BOTON_PRIMARIO} w-full`}>
@@ -254,7 +274,10 @@ export default function CrearAviso() {
               {previewUrl && (
                 <div>
                   <dt className="text-slate-400">Foto</dt>
-                  <img src={previewUrl} alt="Vista previa" className="mt-1 h-32 w-32 rounded-lg object-cover" />
+                  <div className="relative mt-1 h-32 w-32">
+                    <img src={previewUrl} alt="Vista previa" className="h-full w-full rounded-lg object-cover" />
+                    {botonQuitarFoto}
+                  </div>
                 </div>
               )}
             </dl>

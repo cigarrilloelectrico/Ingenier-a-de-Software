@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import CampoFecha from "../../../components/CampoFecha";
 import CampoSelect from "../../../components/CampoSelect";
 import CampoTexto from "../../../components/CampoTexto";
+import Modal from "../../../components/Modal";
 import { urlArchivoSubido } from "../../../services/media.services";
 import { useCatalogosAviso } from "../hooks/useCatalogosAviso";
 import {
   actualizarAvisoService,
-  eliminarAvisoService,
+  cerrarAvisoService,
   obtenerMisAvisosService,
 } from "../services/aviso.services";
 
@@ -20,6 +21,18 @@ const FORMULARIO_INICIAL = {
   descripcion: "",
   fechaPerdida: "",
 };
+const ESTADOS_FILTRO = [
+  { valor: "Publicado", texto: "Publicados" },
+  { valor: "Citado", texto: "Citados" },
+  { valor: "Entregado", texto: "Entregados" },
+  { valor: "Rechazado", texto: "Rechazados" },
+  { valor: "Cerrado", texto: "Cerrados" },
+  { valor: "Inactivo", texto: "Inactivos" },
+];
+const MOTIVOS_CIERRE = [
+  { valor: "Recuperado", texto: "Recuperé el objeto por mi cuenta" },
+  { valor: "ErrorAlDeclarar", texto: "Publiqué el aviso por error" },
+];
 const ESTILO_BOTON =
   "rounded-lg px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -37,7 +50,16 @@ export default function MisAvisos() {
   const [fotografia, setFotografia] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [error, setError] = useState(null);
+  const [avisoCierre, setAvisoCierre] = useState(null);
+  const [motivoCierre, setMotivoCierre] = useState("");
+  const [comentarioCierre, setComentarioCierre] = useState("");
+  const [errorCierre, setErrorCierre] = useState(null);
+  const [cerrando, setCerrando] = useState(false);
+  const [estadosSeleccionados, setEstadosSeleccionados] = useState(() =>
+    ESTADOS_FILTRO.map((estado) => estado.valor)
+  );
   const entradaFotoRef = useRef(null);
+  const avisosFiltrados = avisos.filter((aviso) => estadosSeleccionados.includes(aviso.estado));
 
   useEffect(() => {
     let cancelado = false;
@@ -115,21 +137,52 @@ export default function MisAvisos() {
     }
   };
 
-  const retirarAviso = async (avisoId) => {
-    if (!window.confirm("¿Retirar este aviso? Dejará de aparecer como publicado, pero se conservará en tu historial.")) {
-      return;
-    }
+  const abrirCierre = (aviso) => {
+    setAvisoCierre(aviso);
+    setMotivoCierre("");
+    setComentarioCierre("");
+    setErrorCierre(null);
+  };
 
-    setError(null);
+  const cancelarCierre = () => {
+    setAvisoCierre(null);
+    setMotivoCierre("");
+    setComentarioCierre("");
+    setErrorCierre(null);
+  };
+
+  const confirmarCierre = async (evento) => {
+    evento.preventDefault();
+    if (!avisoCierre || !motivoCierre) return;
+
+    setCerrando(true);
+    setErrorCierre(null);
     try {
-      await eliminarAvisoService(avisoId);
+      const resultado = await cerrarAvisoService(avisoCierre.avisoId, {
+        motivoCierre,
+        comentarioCierre: comentarioCierre.trim(),
+      });
       setAvisos((actuales) => actuales.map((aviso) => (
-        aviso.avisoId === avisoId ? { ...aviso, estado: "Inactivo" } : aviso
+        aviso.avisoId === avisoCierre.avisoId ? resultado.data : aviso
       )));
+      if (editandoId === avisoCierre.avisoId) cancelarEdicion();
+      cancelarCierre();
     } catch (err) {
-      setError(err.message);
+      setErrorCierre(err.message);
+    } finally {
+      setCerrando(false);
     }
   };
+
+  const cambiarFiltroEstado = (estado) => {
+    setEstadosSeleccionados((actuales) =>
+      actuales.includes(estado)
+        ? actuales.filter((seleccionado) => seleccionado !== estado)
+        : [...actuales, estado]
+    );
+  };
+  const mostrarTodosLosEstados = () =>
+    setEstadosSeleccionados(ESTADOS_FILTRO.map((estado) => estado.valor));
 
   return (
     <div>
@@ -149,7 +202,49 @@ export default function MisAvisos() {
           </p>
         )}
 
-        {!cargando && avisos.map((aviso) => (
+        {!cargando && !error && avisos.length > 0 && (
+          <section
+            aria-labelledby="filtro-estados-titulo"
+            className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200"
+          >
+            <h2 id="filtro-estados-titulo" className="mb-3 text-sm font-semibold text-slate-800">
+              Estados que quieres ver
+            </h2>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+              {ESTADOS_FILTRO.map((estado) => (
+                <label key={estado.valor} className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={estadosSeleccionados.includes(estado.valor)}
+                    onChange={() => cambiarFiltroEstado(estado.valor)}
+                    className="h-4 w-4 rounded border-slate-300 text-blue-900 focus:ring-blue-600"
+                  />
+                  {estado.texto}
+                </label>
+              ))}
+              {estadosSeleccionados.length !== ESTADOS_FILTRO.length && (
+                <button
+                  type="button"
+                  onClick={mostrarTodosLosEstados}
+                  className="text-sm font-medium text-blue-800 underline decoration-blue-300 underline-offset-2 hover:text-blue-950"
+                >
+                  Mostrar todos
+                </button>
+              )}
+            </div>
+            <p className="mt-3 text-xs text-slate-500">
+              Mostrando {avisosFiltrados.length} de {avisos.length} avisos
+            </p>
+          </section>
+        )}
+
+        {!cargando && !error && avisos.length > 0 && avisosFiltrados.length === 0 && (
+          <p className="rounded-xl bg-white p-8 text-center text-slate-500 shadow-sm ring-1 ring-slate-200">
+            No hay avisos con los estados seleccionados.
+          </p>
+        )}
+
+        {!cargando && avisosFiltrados.map((aviso) => (
           <article key={aviso.avisoId} className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
             <div className="flex flex-col gap-4 sm:flex-row">
               <div className="h-32 w-32 shrink-0 overflow-hidden rounded-lg bg-slate-100">
@@ -198,7 +293,7 @@ export default function MisAvisos() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h2 className="font-semibold text-slate-900">Aviso #{aviso.avisoId}</h2>
                   <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                    {aviso.estado === "Inactivo" ? "Retirado" : aviso.estado}
+                    {aviso.estado}
                   </span>
                 </div>
                 <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
@@ -224,6 +319,17 @@ export default function MisAvisos() {
                     <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">Marcas o señas particulares</dt>
                     <dd className="mt-1 whitespace-pre-wrap break-words text-slate-700">{aviso.descripcion}</dd>
                   </div>
+                  {aviso.estado === "Cerrado" && aviso.motivoCierre && (
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">Motivo del cierre</dt>
+                      <dd className="mt-1 text-slate-700">
+                        {MOTIVOS_CIERRE.find((motivo) => motivo.valor === aviso.motivoCierre)?.texto || aviso.motivoCierre}
+                      </dd>
+                      {aviso.comentarioCierre && (
+                        <dd className="mt-1 whitespace-pre-wrap break-words text-slate-600">{aviso.comentarioCierre}</dd>
+                      )}
+                    </div>
+                  )}
                 </dl>
                 {aviso.estado === "Publicado" && (
                   <div className="flex gap-2 pt-1">
@@ -236,10 +342,10 @@ export default function MisAvisos() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => retirarAviso(aviso.avisoId)}
+                      onClick={() => abrirCierre(aviso)}
                       className={`${ESTILO_BOTON} bg-red-50 text-red-700 hover:bg-red-100`}
                     >
-                      Retirar
+                      Cerrar aviso
                     </button>
                   </div>
                 )}
@@ -305,6 +411,56 @@ export default function MisAvisos() {
           </article>
         ))}
       </main>
+      {avisoCierre && (
+        <Modal
+          titulo="Cerrar aviso"
+          descripcion="El aviso dejará de aparecer como publicado y se conservará en tu historial. Esta acción es definitiva."
+          onCerrar={cerrando ? undefined : cancelarCierre}
+        >
+          <form onSubmit={confirmarCierre} className="space-y-4">
+            {errorCierre && (
+              <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errorCierre}</p>
+            )}
+            <CampoSelect
+              etiqueta="Motivo del cierre"
+              valor={motivoCierre}
+              onCambiar={setMotivoCierre}
+              opciones={MOTIVOS_CIERRE}
+              textoTodos="Selecciona un motivo..."
+            />
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Comentario (opcional)
+              </span>
+              <textarea
+                value={comentarioCierre}
+                onChange={(evento) => setComentarioCierre(evento.target.value)}
+                maxLength={200}
+                rows={3}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-600/10"
+              />
+              <span className="text-right text-xs text-slate-400">{comentarioCierre.length}/200</span>
+            </label>
+            <div className="flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={cancelarCierre}
+                disabled={cerrando}
+                className={`${ESTILO_BOTON} border border-slate-300 text-slate-700`}
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={cerrando || !motivoCierre}
+                className={`${ESTILO_BOTON} bg-red-700 text-white hover:bg-red-800`}
+              >
+                {cerrando ? "Cerrando..." : "Confirmar cierre"}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }
