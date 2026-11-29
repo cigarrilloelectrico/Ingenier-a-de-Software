@@ -60,10 +60,8 @@ export const objetoBodyValidation = Joi.object({
     "date.format": `El campo fechaRecepcion debe tener formato ISO (YYYY-MM-DD)`,
     "any.required": `El campo fechaRecepcion es obligatorio`,
   }),
-  entregadoPor: Joi.string().trim().max(120).messages({
-    "string.base": `El campo entregadoPor debe ser un texto`,
-    "string.max": `El campo entregadoPor no puede superar los 120 caracteres`,
-  }),
+  // Opcional: el alumno registrado que entregó el objeto; sin él queda el nombre del funcionario
+  entregadoPorAlumnoId: idValidation("entregadoPorAlumnoId"),
 }).messages({
   "object.unknown": `El campo {#label} no está permitido`,
 });

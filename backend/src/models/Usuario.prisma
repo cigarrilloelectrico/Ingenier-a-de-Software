@@ -25,12 +25,13 @@ model Usuario {
   carrera Carrera? @relation(fields: [carreraId], references: [carreraId])
 
   avisos              Aviso[]
-  objetosRegistrados  Objeto[]
+  objetosRegistrados  Objeto[]             @relation("ObjetosRegistrados")
+  objetosEntregados   Objeto[]             @relation("ObjetosEntregados")
   citaciones          Citacion[]
   verificaciones      Verificacion[]
   entregas            Entrega[]
-  strikesAsignados    Strike[]       @relation("StrikesAsignados")
-  strikesRecibidos    Strike[]       @relation("StrikesRecibidos")
+  strikesAsignados    Strike[]             @relation("StrikesAsignados")
+  strikesRecibidos    Strike[]             @relation("StrikesRecibidos")
   notificaciones      Notificacion[]
   bitacoras           Bitacora[]
   codigosVerificacion CodigoVerificacion[]
