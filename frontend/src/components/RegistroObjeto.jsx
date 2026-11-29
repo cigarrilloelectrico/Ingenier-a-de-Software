@@ -13,6 +13,14 @@ const ESTILO_ETIQUETA = 'text-xs font-semibold uppercase tracking-wide text-slat
 const ESTILO_CAMPO =
   'w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 transition placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-600/10';
 
+// Fecha de hoy en hora local (AAAA-MM-DD); toISOString usaría UTC y en la noche de Chile daría el día siguiente
+function fechaDeHoy() {
+  const hoy = new Date();
+  const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+  const dia = String(hoy.getDate()).padStart(2, '0');
+  return `${hoy.getFullYear()}-${mes}-${dia}`;
+}
+
 // Ventana para registrar un objeto encontrado; avisa con onRegistrado(mensaje) y se cierra con onCerrar
 function RegistroObjeto({ onRegistrado, onCerrar }) {
   const [tiposObjeto, setTiposObjeto] = useState([]);
@@ -137,7 +145,7 @@ function RegistroObjeto({ onRegistrado, onCerrar }) {
     }
   }
 
-  const fechaActual = new Date().toISOString().split('T')[0];
+  const fechaActual = fechaDeHoy();
 
   return (
     <Modal
