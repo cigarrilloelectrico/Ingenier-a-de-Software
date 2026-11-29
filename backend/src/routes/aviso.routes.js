@@ -1,16 +1,16 @@
 import { Router } from "express";
 import {
   crearAvisoController,
+  cerrarAvisoController,
   obtenerMisAvisosController,
   obtenerCatalogosController,
   obtenerForoController,
   actualizarAvisoController,
-  eliminarAvisoController,
   validarActualizacionAvisoController,
   verificarAvisoEditableController,
 } from "../controllers/aviso.controller.js";
 import { validate } from "../middleware/validate.middleware.js";
-import { crearAvisoSchema } from "../schemas/aviso.schema.js";
+import { cerrarAvisoSchema, crearAvisoSchema } from "../schemas/aviso.schema.js";
 import { subirFotoAviso } from "../middleware/upload.middleware.js";
 import { authMiddleware, authorizeRoles } from "../middleware/auth.middleware.js";
 import { validarIdAviso } from "../validations/aviso.validations.js";
@@ -25,6 +25,6 @@ router.get("/", authorizeRoles("Funcionario"), obtenerForoController);
 router.post("/", authorizeRoles("Alumno"), subirFotoAviso, validate(crearAvisoSchema), crearAvisoController);
 router.patch("/:id", authorizeRoles("Alumno"), validarIdAviso, verificarAvisoEditableController,
   subirFotoAviso, validarActualizacionAvisoController, actualizarAvisoController);
-router.delete("/:id", authorizeRoles("Alumno"), validarIdAviso, eliminarAvisoController);
+router.patch("/:id/cerrar", authorizeRoles("Alumno"), validarIdAviso, validate(cerrarAvisoSchema), cerrarAvisoController);
 
 export default router;

@@ -2,8 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   actualizarAvisoService,
+  cerrarAvisoService,
   crearAvisoService,
-  eliminarAvisoService,
   obtenerAvisoEditableService,
   obtenerMisAvisosService,
   obtenerCatalogosService,
@@ -119,10 +119,10 @@ export async function actualizarAvisoController(req, res) {
   }
 }
 
-export async function eliminarAvisoController(req, res) {
+export async function cerrarAvisoController(req, res) {
   try {
-    await eliminarAvisoService(Number(req.params.id), req.user.usuarioId);
-    return handleSuccess(res, 200, "Aviso eliminado exitosamente", null);
+    const aviso = await cerrarAvisoService(Number(req.params.id), req.user.usuarioId, req.body);
+    return handleSuccess(res, 200, "Aviso cerrado exitosamente", aviso);
   } catch (error) {
     return responderErrorAviso(res, error);
   }

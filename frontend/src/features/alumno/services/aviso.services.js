@@ -26,7 +26,7 @@ export async function actualizarAvisoService(avisoId, formData) {
   return res;
 }
 
-export async function eliminarAvisoService(avisoId) {
-  const res = await api.delete(`/avisos/${avisoId}`);
+export async function cerrarAvisoService(avisoId, datos) {
+  const res = await api.patch(`/avisos/${avisoId}/cerrar`, datos);
   return res;
 }

@@ -55,6 +55,7 @@ export async function registrarObjetoController(req, res) {
     handleSuccess(res, 201, "Objeto registrado en el inventario", objeto);
   } catch (error) {
     borrarFotos(req.files);
+    if (error.statusCode) return handleErrorClient(res, error.statusCode, error.message);
     handleErrorServer(res, 500, error.message);
   }
 }
