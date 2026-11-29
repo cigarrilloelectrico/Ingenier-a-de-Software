@@ -31,7 +31,8 @@ function RegistroObjeto({ onRegistrado, onCerrar }) {
     recintoHallazgoId: '',
     color: '',
     descripcion: '',
-    fechaRecepcion: '',
+    // Por defecto hoy; se cambia si el objeto llegó antes
+    fechaRecepcion: fechaDeHoy(),
   });
 
   const [fotos, setFotos] = useState([]);
