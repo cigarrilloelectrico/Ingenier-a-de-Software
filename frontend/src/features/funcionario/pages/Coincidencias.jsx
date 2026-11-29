@@ -1,17 +1,44 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useCoincidencias } from "../hooks/useCoincidencias";
 import MatchCard from "../components/MatchCard";
 
 const ESTILO_CAMPO =
   "w-32 rounded-lg border border-slate-300 px-3 py-2 font-normal focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20";
 
-// Objeto de prueba del seed; más adelante el id llegará desde el detalle del inventario
-const ID_DE_PRUEBA = 9001;
+// Qué decir según se busquen avisos candidatos para un objeto, o objetos candidatos para un aviso
+const TEXTOS_POR_MODO = {
+  objeto: {
+    subtitulo: "Avisos de pérdida que podrían corresponder a un objeto del inventario.",
+    etiquetaCampo: "ID del objeto",
+    etiquetaResumen: (id) => `Objeto #${id}`,
+    sufijoResultado: (n) => (n === 1 ? "aviso posible" : "avisos posibles"),
+    sinResultados: "No hay avisos publicados que coincidan con este objeto.",
+    tipoTarjeta: "aviso",
+  },
+  aviso: {
+    subtitulo: "Objetos del inventario que podrían corresponder a un aviso de pérdida.",
+    etiquetaCampo: "ID del aviso",
+    etiquetaResumen: (id) => `Aviso #${id}`,
+    sufijoResultado: (n) => (n === 1 ? "objeto posible" : "objetos posibles"),
+    sinResultados: "No hay objetos disponibles que coincidan con este aviso.",
+    tipoTarjeta: "objeto",
+  },
+};
 
 export default function Coincidencias() {
-  const { resultado, loading, error, buscar } = useCoincidencias(ID_DE_PRUEBA);
-  const [idIngresado, setIdIngresado] = useState(String(ID_DE_PRUEBA));
+  const [searchParams] = useSearchParams();
+  // ?avisoId= viene del botón "Ver objetos candidatos" del Foro; ?objetoId= viene del Inventario.
+  // Si no llega ninguno, se mantiene el comportamiento de siempre (buscar avisos para un objeto).
+  const avisoIdParam = searchParams.get("avisoId");
+  const objetoIdParam = searchParams.get("objetoId");
+  const modo = avisoIdParam ? "aviso" : "objeto";
+  const idInicial = Number(avisoIdParam || objetoIdParam) || 9001;
+
+  const { resultado, loading, error, buscar } = useCoincidencias(modo, idInicial);
+  const [idIngresado, setIdIngresado] = useState(String(idInicial));
+
+  const textos = TEXTOS_POR_MODO[modo];
 
   const enviar = (evento) => {
     evento.preventDefault();
@@ -19,22 +46,21 @@ export default function Coincidencias() {
   };
 
   const total = resultado?.totalResultados ?? 0;
+  const idConsultado = resultado?.objetoConsultado?.id ?? resultado?.avisoConsultado?.id;
 
   return (
     <div>
       <header className="border-b border-slate-200 bg-white">
         <div className="px-6 py-4">
           <h1 className="text-2xl font-bold text-slate-900">Coincidencias</h1>
-          <p className="text-sm text-slate-500">
-            Avisos de pérdida que podrían corresponder a un objeto. Es una ayuda: la decisión es del funcionario (RF20).
-          </p>
+          <p className="text-sm text-slate-500">{textos.subtitulo} Es una ayuda: la decisión es del funcionario (RF20).</p>
         </div>
       </header>
 
       <main className="space-y-6 px-6 py-6">
         <form onSubmit={enviar} className="flex flex-wrap items-end gap-3 rounded-xl bg-white p-4 shadow-sm">
           <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
-            ID del objeto
+            {textos.etiquetaCampo}
             <input
               type="number"
               min="1"
@@ -68,17 +94,19 @@ export default function Coincidencias() {
         {!loading && resultado && (
           <>
             <p className="text-sm text-slate-600">
-              Objeto #{resultado.objetoConsultado.id} · {total} {total === 1 ? "aviso posible" : "avisos posibles"}
+              {textos.etiquetaResumen(idConsultado)} · {total} {textos.sufijoResultado(total)}
             </p>
 
             {total === 0 ? (
-              <p className="rounded-xl bg-white p-8 text-center text-slate-500 shadow-sm">
-                No hay avisos publicados que coincidan con este objeto.
-              </p>
+              <p className="rounded-xl bg-white p-8 text-center text-slate-500 shadow-sm">{textos.sinResultados}</p>
             ) : (
               <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {resultado.data.map((coincidencia) => (
-                  <MatchCard key={coincidencia.avisoId} coincidencia={coincidencia} />
+                  <MatchCard
+                    key={coincidencia.avisoId ?? coincidencia.objetoId}
+                    coincidencia={coincidencia}
+                    tipo={textos.tipoTarjeta}
+                  />
                 ))}
               </section>
             )}

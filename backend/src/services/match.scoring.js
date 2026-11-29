@@ -1,8 +1,4 @@
-// Cálculo puro del puntaje de coincidencia (sin base de datos), para poder probarlo aparte.
-//
-// Pesos (suman 100): tipo 40, ubicación 20, señas 20, fecha 10, color 10.
-// El tipo de objeto ya se filtró en la consulta, así que siempre suma sus 40 puntos;
-// se conserva en el desglose para no cambiar la forma de la respuesta.
+// Cálculo puro del puntaje de coincidencia (sin base de datos), para poder probar
 
 export const MAX_CANDIDATOS = 20;
 
@@ -11,16 +7,12 @@ const RADIO_TIERRA_METROS = 6371000;
 
 const PESOS = { tipo: 40, ubicacion: 20, senas: 20, fecha: 10, color: 10 };
 
-// Sin señas parecidas el máximo es 80, así que ALTA exige algo de similitud en la descripción
+// Sin señas parecidas el máximo es 80
 const UMBRAL_ALTA = 85;
 const UMBRAL_MEDIA = 50;
 
-// ---------- Ubicación (RF20: "cercanía entre el lugar del hallazgo y el lugar de la pérdida") ----------
-
-/**
- * Distancia entre dos puntos (lat/long en grados), en metros. Fórmula de Haversine.
- * Suficientemente precisa para distancias cortas dentro de un campus.
- */
+// Ubicación
+// Fórmula de Haversine.
 export const distanciaMetros = (a, b) => {
   const radianes = (grados) => (grados * Math.PI) / 180;
   const dLat = radianes(b.latitud - a.latitud);
@@ -33,12 +25,7 @@ export const distanciaMetros = (a, b) => {
   return 2 * RADIO_TIERRA_METROS * Math.asin(Math.sqrt(senoLatMedio));
 };
 
-/**
- * Puntaje de ubicación: no es todo o nada, decae con la distancia entre el recinto
- * donde se encontró el objeto y el recinto donde el alumno declaró haberlo perdido.
- * Los metros de corte son un supuesto inicial para el campus; ajustarlos con el equipo
- * si en la práctica resultan muy estrictos o muy laxos.
- */
+// Puntaje de ubicación decae con la distancia entre el recinto
 export const calcularPuntajeUbicacion = (metros) => {
   if (metros <= 5) return { puntos: 20, detalle: "Mismo recinto" };
   if (metros <= 150) return { puntos: 14, detalle: `A ${Math.round(metros)} m, recinto cercano` };
@@ -47,26 +34,72 @@ export const calcularPuntajeUbicacion = (metros) => {
   return { puntos: 0, detalle: `A ${Math.round(metros)} m, recinto lejano` };
 };
 
-// ---------- Señas (texto) ----------
+// Señas (texto)
+const FORMAS_PLURALES = new Map([
+  ["telefonos", "telefono"],
+  ["celulares", "celular"],
+  ["moviles", "movil"],
+  ["smartphones", "smartphone"],
+  ["mochilas", "mochila"],
+  ["bolsos", "bolso"],
+  ["maletines", "maletin"],
+  ["audifonos", "audifono"],
+  ["auriculares", "auricular"],
+  ["billeteras", "billetera"],
+  ["carteras", "cartera"],
+  ["monederos", "monedero"],
+  ["cuadernos", "cuaderno"],
+  ["libretas", "libreta"],
+  ["apuntes", "apunte"],
+  ["notebooks", "notebook"],
+  ["laptops", "laptop"],
+  ["portatiles", "portatil"],
+  ["computadores", "computador"],
+  ["lentes", "lente"],
+  ["anteojos", "anteojo"],
+  ["gafas", "gafa"],
+  ["sombrillas", "sombrilla"],
+  ["chaquetas", "chaqueta"],
+  ["casacas", "casaca"],
+  ["carnets", "carnet"],
+  ["credenciales", "credencial"],
+]);
 
-const raiz = (palabra) =>
-  palabra.length > 4 && palabra.endsWith("s") ? palabra.slice(0, -1) : palabra; // mochilas -> mochila
+// Grupos de sinónimos del dominio
+const GRUPOS_SINONIMOS = [
+  ["telefono", "celular", "movil", "smartphone"],
+  ["mochila", "bolso", "maletin"],
+  ["audifono", "auricular"],
+  ["billetera", "cartera", "monedero"],
+  ["cuaderno", "libreta", "apunte"],
+  ["notebook", "laptop", "portatil", "computador"],
+  ["lente", "anteojo", "gafa"],
+  ["paraguas", "sombrilla"],
+  ["chaqueta", "casaca"],
+  ["carnet", "credencial"],
+];
 
-// Palabras que no ayudan a distinguir un objeto de otro, más las propias del dominio
+// Mapa de sinónimos para normalizar palabras a su forma canónica
+const SINONIMO_DE = new Map(
+  GRUPOS_SINONIMOS.flatMap(([canonico, ...resto]) => resto.map((palabra) => [palabra, canonico]))
+);
+
+// Normaliza una palabra a su forma canónica
+const normalizarSinonimo = (palabraRaiz) => SINONIMO_DE.get(palabraRaiz) || palabraRaiz;
+
+
+// Palabras que no ayudan a distinguir un objeto de otro
 const PALABRAS_VACIAS = new Set([
   "los", "las", "una", "unos", "unas", "del", "con", "sin", "por", "para", "que", "como",
   "pero", "muy", "mas", "sus", "mis", "tiene", "tenia", "esta", "este", "esto", "ese",
   "esa", "eso", "hay", "era", "son", "fue", "han", "ser", "hacia", "desde", "sobre",
   "entre", "cuando", "donde", "tambien", "solo", "algo", "todo", "toda",
-  // dominio: aparecen en casi todas las descripciones
   "perdi", "perdido", "perdida", "perdimos", "encontre", "encontrado", "encontrada",
   "objeto", "dejado", "olvide", "olvidado",
 ]);
 
 /**
- * Convierte una descripción en sus palabras significativas: minúsculas, sin tildes ni signos
- * y sin palabras vacías. Devuelve un Map raíz -> palabra original, para comparar por raíz
- * (mochila = mochilas) pero mostrar la palabra tal como se escribió.
+ * Convierte una descripción en palabras significativas
  * @param {string|null|undefined} texto
  * @returns {Map<string, string>}
  */
@@ -76,20 +109,17 @@ export const extraerPalabras = (texto) => {
 
   texto
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "") // quita tildes
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .split(" ")
-    .filter((p) => (p.length >= 3 || /\d/.test(p)) && !PALABRAS_VACIAS.has(p)) // conserva "s10", "2b"
-    .forEach((p) => palabras.set(raiz(p), p));
+    .filter((p) => (p.length >= 3 || /\d/.test(p)) && !PALABRAS_VACIAS.has(p))
+    .forEach((p) => palabras.set(normalizarSinonimo(FORMAS_PLURALES.get(p) || p), p));
 
   return palabras;
 };
 
-/**
- * Similitud de Dice entre dos descripciones: 2·|A∩B| / (|A|+|B|), de 0 a 1.
- * Se eligió sobre Jaccard porque el aviso y el objeto suelen tener largos muy distintos.
- */
+// Similitud de Dice
 export const compararSenas = (textoObjeto, textoAviso) => {
   const a = extraerPalabras(textoObjeto);
   const b = extraerPalabras(textoAviso);
@@ -103,8 +133,7 @@ export const compararSenas = (textoObjeto, textoAviso) => {
   };
 };
 
-// ---------- Fecha y nivel ----------
-
+// Fecha y nivel
 export const calcularPuntajeFecha = (fechaHallazgo, fechaPerdida) => {
   const difDias = Math.floor(
     Math.abs(new Date(fechaHallazgo) - new Date(fechaPerdida)) / MS_POR_DIA
@@ -123,14 +152,12 @@ export const nivelDe = (score) => {
   return "BAJA";
 };
 
-// ---------- Puntaje total ----------
-
+// Puntaje total
 /**
- * Puntúa un aviso frente a un objeto.
  * @param {{tipoObjetoId:number, color:string, descripcion:string, fechaRecepcion:Date, recintoHallazgo:{latitud:number,longitud:number}}} objeto
- * @param {{avisoId:number, tipoObjetoId:number, color:string, descripcion:string, fechaPerdida:Date, estado:string, recinto:{latitud:number,longitud:number}}} aviso
+ * @param {{tipoObjetoId:number, color:string, descripcion:string, fechaPerdida:Date, recinto:{latitud:number,longitud:number}}} aviso
  */
-export const puntuarAviso = (objeto, aviso) => {
+const calcularPuntaje = (objeto, aviso) => {
   const coincideTipo = aviso.tipoObjetoId === objeto.tipoObjetoId;
   const puntosTipo = coincideTipo ? PESOS.tipo : 0;
 
@@ -148,18 +175,7 @@ export const puntuarAviso = (objeto, aviso) => {
   const scoreTotal = puntosTipo + resUbicacion.puntos + puntosColor + puntosSenas + resFecha.puntos;
 
   return {
-    avisoId: aviso.avisoId,
-    aviso_id: aviso.avisoId,
     scoreTotal,
-    porcentaje_match: scoreTotal,
-    detalles: {
-      id: aviso.avisoId,
-      id_tipo_objeto: aviso.tipoObjetoId,
-      color: aviso.color,
-      descripcion: aviso.descripcion,
-      fecha_perdida: aviso.fechaPerdida,
-      estado: aviso.estado.toLowerCase(),
-    },
     nivelCoincidencia: nivelDe(scoreTotal),
     desglose: {
       tipo: { puntos: puntosTipo, maxPuntos: PESOS.tipo, coincide: coincideTipo },
@@ -180,5 +196,49 @@ export const puntuarAviso = (objeto, aviso) => {
       color: { puntos: puntosColor, maxPuntos: PESOS.color, coincide: coincideColor },
       fecha: { puntos: resFecha.puntos, maxPuntos: PESOS.fecha, coincide: resFecha.coincide, detalle: resFecha.detalle },
     },
+  };
+};
+
+// Puntúa un aviso frente a un objeto
+export const puntuarAviso = (objeto, aviso) => {
+  const { scoreTotal, nivelCoincidencia, desglose } = calcularPuntaje(objeto, aviso);
+
+  return {
+    avisoId: aviso.avisoId,
+    aviso_id: aviso.avisoId,
+    scoreTotal,
+    porcentaje_match: scoreTotal,
+    detalles: {
+      id: aviso.avisoId,
+      id_tipo_objeto: aviso.tipoObjetoId,
+      color: aviso.color,
+      descripcion: aviso.descripcion,
+      fecha_perdida: aviso.fechaPerdida,
+      estado: aviso.estado.toLowerCase(),
+    },
+    nivelCoincidencia,
+    desglose,
+  };
+};
+
+// Puntúa un objeto frente a un aviso: el mismo cálculo
+export const puntuarObjeto = (aviso, objeto) => {
+  const { scoreTotal, nivelCoincidencia, desglose } = calcularPuntaje(objeto, aviso);
+
+  return {
+    objetoId: objeto.objetoId,
+    objeto_id: objeto.objetoId,
+    scoreTotal,
+    porcentaje_match: scoreTotal,
+    detalles: {
+      id: objeto.objetoId,
+      id_tipo_objeto: objeto.tipoObjetoId,
+      color: objeto.color,
+      descripcion: objeto.descripcion,
+      fecha_recepcion: objeto.fechaRecepcion,
+      estado: objeto.estado.toLowerCase(),
+    },
+    nivelCoincidencia,
+    desglose,
   };
 };

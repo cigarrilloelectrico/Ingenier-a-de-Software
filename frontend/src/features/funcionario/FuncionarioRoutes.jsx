@@ -3,8 +3,8 @@ import FuncionarioLayout from "./components/FuncionarioLayout";
 import Inventario from "./pages/Inventario";
 import Coincidencias from "./pages/Coincidencias";
 import Alumnos from "./pages/Alumnos";
+import Foro from "./pages/Foro";
 
-// Rutas de la vista del funcionario; todas cuelgan de /funcionario y comparten la barra lateral
 export default function FuncionarioRoutes() {
   return (
     <Routes>
@@ -13,6 +13,7 @@ export default function FuncionarioRoutes() {
         <Route path="inventario" element={<Inventario />} />
         <Route path="coincidencias" element={<Coincidencias />} />
         <Route path="alumnos" element={<Alumnos />} />
+        <Route path="foro" element={<Foro />} />
       </Route>
     </Routes>
   );

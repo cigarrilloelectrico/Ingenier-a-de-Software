@@ -54,11 +54,18 @@ async function main() {
     create: { nombre: 'Mochila', estado: 'Activo' },
   });
 
+  const carreraICINF = await prisma.carrera.upsert({
+    where: { nombre: 'Ingeniería Civil en Informática' }, update: {},
+    create: { nombre: 'Ingeniería Civil en Informática', estado: 'Activo' },
+  });
+
   const alumno = await prisma.usuario.upsert({
     where: { correo: 'alumno@alumnos.ubiobio.cl' },
     update: {
       nombre: 'Juan',
       apellidos: 'Pérez',
+      rut: '12345678-6',
+      carreraId: carreraICINF.carreraId,
       rol: 'Alumno',
       estado: 'Activo',
       passwordHash,
@@ -69,6 +76,8 @@ async function main() {
       estado: 'Activo',
       nombre: 'Juan',
       apellidos: 'Pérez',
+      rut: '12345678-6',
+      carreraId: carreraICINF.carreraId,
       passwordHash,
     },
   });
@@ -115,6 +124,18 @@ async function main() {
       nombre: 'Teléfono', 
       estado: 'Activo' },
   });
+
+  const tipoAudifonos = await prisma.tipoObjeto.upsert({
+    where: { nombre: 'Audífonos' }, update: {},
+    create: { nombre: 'Audífonos', estado: 'Activo' },
+  });
+
+  for (const nombre of ['Billetera', 'Llaves', 'Botella', 'Cuaderno', 'Paraguas', 'Polerón']) {
+    await prisma.tipoObjeto.upsert({
+      where: { nombre }, update: {},
+      create: { nombre, estado: 'Activo' },
+    });
+  }
 
   const aviso = await prisma.aviso.upsert({
     where: { avisoId: 9001 }, update: {},
@@ -223,7 +244,7 @@ async function main() {
     where: { avisoId: 9005 }, update: {},
     create: { avisoId: 9005,
       alumnoId: alumnoBloqueado.usuarioId,
-      tipoObjetoId: tipoTelefono.tipoObjetoId,
+      tipoObjetoId: tipoAudifonos.tipoObjetoId,
       recintoId: recintoFACE.recintoId,
       color: 'Blanco',
       descripcion: 'Audífonos blancos en su estuche',

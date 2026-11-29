@@ -1,26 +1,24 @@
-import { Outlet, useNavigate } from "react-router-dom";
+import { Outlet } from "react-router-dom";
+import { DocumentPlusIcon, ClipboardDocumentListIcon } from "@heroicons/react/24/outline";
 import Sidebar from "../../../components/Sidebar";
-import { logoutService } from "../../../services/auth.services";
+import { useSesion } from "../../../hooks/useSesion";
 
-// Por ahora no hay pantallas propias del alumno: solo confirma que el login funciona.
-// Cuando el registro (RF1-RF3) y /avisos queden listos, se agregan enlaces aquí.
-const ENLACES = [];
+const ICONO_CREAR_AVISO = <DocumentPlusIcon className="h-5 w-5" strokeWidth={1.8} />;
+const ICONO_MIS_AVISOS = <ClipboardDocumentListIcon className="h-5 w-5" strokeWidth={1.8} />;
+
+const ENLACES = [
+  { ruta: "/alumno/crear-aviso", texto: "Publicar aviso", icono: ICONO_CREAR_AVISO },
+  { ruta: "/alumno/mis-avisos", texto: "Mis avisos", icono: ICONO_MIS_AVISOS },
+];
 
 export default function AlumnoLayout() {
-  const navigate = useNavigate();
+  const { usuario, revisando, cerrarSesion } = useSesion("Alumno");
 
-  const cerrarSesion = async () => {
-    try {
-      await logoutService();
-    } catch {
-      // Aunque el servidor no responda (ej: sesión ya vencida), se sale igual al login
-    }
-    navigate("/login", { replace: true });
-  };
+  if (revisando) return null;
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <Sidebar rol="Alumno" enlaces={ENLACES} onCerrarSesion={cerrarSesion} />
+      <Sidebar rol="Alumno" enlaces={ENLACES} usuario={usuario} onCerrarSesion={cerrarSesion} />
       <div className="flex-1 overflow-x-hidden">
         <Outlet />
       </div>
