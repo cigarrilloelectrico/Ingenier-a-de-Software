@@ -5,6 +5,7 @@ import {
   registrarObjeto,
 } from '../services/inventario.service';
 import Modal from './Modal';
+import { obtenerAlumnosService } from '../services/alumno.services';
 import { ESTILO_BOTON_PRIMARIO, ESTILO_BOTON_SECUNDARIO } from './estilosBotones';
 
 // Mismo estilo que CampoTexto y CampoSelect
@@ -23,10 +24,13 @@ function RegistroObjeto({ onRegistrado, onCerrar }) {
     color: '',
     descripcion: '',
     fechaRecepcion: '',
-    entregadoPor: '',
   });
 
   const [fotos, setFotos] = useState([]);
+  // Entregado por: alumno registrado elegido desde el buscador (opcional)
+  const [busquedaAlumno, setBusquedaAlumno] = useState('');
+  const [alumnosEncontrados, setAlumnosEncontrados] = useState([]);
+  const [alumnoElegido, setAlumnoElegido] = useState(null);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
 
@@ -47,6 +51,39 @@ function RegistroObjeto({ onRegistrado, onCerrar }) {
 
     cargarDatos();
   }, []);
+
+  // Busca alumnos mientras se escribe, esperando 300 ms para no consultar en cada tecla
+  useEffect(() => {
+    const texto = busquedaAlumno.trim();
+    if (texto.length < 2) return;
+
+    const espera = setTimeout(async () => {
+      try {
+        const respuesta = await obtenerAlumnosService({ busqueda: texto });
+        setAlumnosEncontrados(respuesta.data.slice(0, 5));
+      } catch {
+        setAlumnosEncontrados([]);
+      }
+    }, 300);
+
+    return () => clearTimeout(espera);
+  }, [busquedaAlumno]);
+
+  // Con menos de 2 letras no se muestran sugerencias
+  const sugerencias = busquedaAlumno.trim().length >= 2 ? alumnosEncontrados : [];
+
+  function elegirAlumno(alumno) {
+    setAlumnoElegido(alumno);
+    setBusquedaAlumno('');
+    setAlumnosEncontrados([]);
+  }
+
+  function nombreAlumno(alumno) {
+    if (alumno.nombre) {
+      return `${alumno.nombre} ${alumno.apellidos}`;
+    }
+    return alumno.correo;
+  }
 
   function manejarCambio(evento) {
     const { name, value } = evento.target;
@@ -79,8 +116,8 @@ function RegistroObjeto({ onRegistrado, onCerrar }) {
     datos.append('descripcion', formulario.descripcion);
     datos.append('fechaRecepcion', formulario.fechaRecepcion);
 
-    if (formulario.entregadoPor.trim()) {
-      datos.append('entregadoPor', formulario.entregadoPor.trim());
+    if (alumnoElegido) {
+      datos.append('entregadoPorAlumnoId', alumnoElegido.usuarioId);
     }
 
     fotos.forEach((foto) => {
@@ -198,18 +235,59 @@ function RegistroObjeto({ onRegistrado, onCerrar }) {
           <span className="text-xs text-slate-500">Entre 20 y 500 caracteres.</span>
         </label>
 
-        <label htmlFor="entregadoPor" className="flex flex-col gap-1.5">
-          <span className={ESTILO_ETIQUETA}>Entregado por (opcional)</span>
-          <input
-            id="entregadoPor"
-            name="entregadoPor"
-            type="text"
-            value={formulario.entregadoPor}
-            onChange={manejarCambio}
-            maxLength={120}
-            className={ESTILO_CAMPO}
-          />
-        </label>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="buscarAlumno" className={ESTILO_ETIQUETA}>
+            Entregado por (opcional)
+          </label>
+
+          {alumnoElegido ? (
+            <div className="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5">
+              <div>
+                <p className="text-sm font-medium text-slate-900">{nombreAlumno(alumnoElegido)}</p>
+                <p className="text-xs text-slate-500">{alumnoElegido.rut || alumnoElegido.correo}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAlumnoElegido(null)}
+                className="text-sm font-medium text-blue-900 hover:underline"
+              >
+                Quitar
+              </button>
+            </div>
+          ) : (
+            <div className="relative">
+              <input
+                id="buscarAlumno"
+                type="text"
+                value={busquedaAlumno}
+                onChange={(evento) => setBusquedaAlumno(evento.target.value)}
+                placeholder="Buscar alumno por nombre, rut o correo"
+                autoComplete="off"
+                className={ESTILO_CAMPO}
+              />
+              {sugerencias.length > 0 && (
+                <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg">
+                  {sugerencias.map((alumno) => (
+                    <li key={alumno.usuarioId}>
+                      <button
+                        type="button"
+                        onClick={() => elegirAlumno(alumno)}
+                        className="w-full px-3 py-2 text-left hover:bg-slate-50"
+                      >
+                        <span className="block text-sm text-slate-900">{nombreAlumno(alumno)}</span>
+                        <span className="block text-xs text-slate-500">{alumno.rut || alumno.correo}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+
+          <span className="text-xs text-slate-500">
+            Si no lo entregó un alumno, queda registrado con tu nombre.
+          </span>
+        </div>
 
         <label htmlFor="fotos" className="flex flex-col gap-1.5">
           <span className={ESTILO_ETIQUETA}>Imágenes del objeto</span>
