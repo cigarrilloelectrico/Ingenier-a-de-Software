@@ -1,12 +1,14 @@
 import express from 'express';
-import { getMatches } from '../controllers/match.controller.js';
+import { getMatches, getMatchesDesdeAviso } from '../controllers/match.controller.js';
 import { authMiddleware, authorizeRoles } from '../middleware/auth.middleware.js';
-import { validarIdObjeto } from '../validations/match.validation.js';
+import { validarIdNumerico } from '../validations/match.validation.js';
 
 const router = express.Router();
 
 router.use(authMiddleware);
 router.use(authorizeRoles('Funcionario'));
-router.get('/:id', validarIdObjeto, getMatches);
+
+router.get('/:id', validarIdNumerico, getMatches);
+router.get('/aviso/:id', validarIdNumerico, getMatchesDesdeAviso);
 
 export default router;

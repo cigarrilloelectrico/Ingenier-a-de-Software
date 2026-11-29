@@ -1,11 +1,7 @@
 import { prisma } from '../config/configDb.js';
-import { MAX_CANDIDATOS, puntuarAviso } from './match.scoring.js';
+import { MAX_CANDIDATOS, puntuarAviso, puntuarObjeto } from './match.scoring.js';
 
-// Mismo patrón que aviso.service.js: el controlador usa error.statusCode para responder
 const errorHttp = (statusCode, message) => Object.assign(new Error(message), { statusCode });
-
-// Prisma devuelve Decimal para los campos @db.Decimal; se convierte a número plano
-// antes de entrar a match.scoring.js, para que esa parte no dependa de Prisma.
 const aNumero = (decimal) => Number(decimal);
 
 export const calcularCoincidencias = async (idObjeto) => {
@@ -18,13 +14,10 @@ export const calcularCoincidencias = async (idObjeto) => {
     throw errorHttp(404, 'No se encontró el objeto para calcular coincidencias.');
   }
 
-  // Un objeto reservado o entregado ya no puede cruzarse con otros avisos
   if (objeto.estado !== 'Disponible') {
     throw errorHttp(409, `El objeto no está disponible (estado: ${objeto.estado}).`);
   }
 
-  // El tipo de objeto es filtro duro: solo se puntúan avisos del mismo tipo,
-  // así no se cargan en memoria avisos que nunca podrían corresponder.
   const avisos = await prisma.aviso.findMany({
     where: {
       estado: 'Publicado',
@@ -71,4 +64,69 @@ export const calcularCoincidencias = async (idObjeto) => {
     .slice(0, MAX_CANDIDATOS);
 
   return { objetoBuscado, resultados };
+};
+
+export const calcularCoincidenciasDesdeAviso = async (idAviso) => {
+  const aviso = await prisma.aviso.findUnique({
+    where: { avisoId: idAviso },
+    include: { recinto: { select: { latitud: true, longitud: true } } },
+  });
+
+  if (!aviso) {
+    throw errorHttp(404, 'No se encontró el aviso para calcular coincidencias.');
+  }
+
+  if (aviso.estado !== 'Publicado') {
+    throw errorHttp(409, `El aviso no está publicado (estado: ${aviso.estado}).`);
+  }
+
+  const objetos = await prisma.objeto.findMany({
+    where: {
+      estado: 'Disponible',
+      tipoObjetoId: aviso.tipoObjetoId,
+      fechaRecepcion: { gte: aviso.fechaPerdida },
+    },
+    select: {
+      objetoId: true,
+      tipoObjetoId: true,
+      color: true,
+      descripcion: true,
+      fechaRecepcion: true,
+      estado: true,
+      recintoHallazgo: { select: { latitud: true, longitud: true } },
+    },
+  });
+
+  const avisoParaPuntuar = {
+    tipoObjetoId: aviso.tipoObjetoId,
+    color: aviso.color,
+    descripcion: aviso.descripcion,
+    fechaPerdida: aviso.fechaPerdida,
+    recinto: {
+      latitud: aNumero(aviso.recinto.latitud),
+      longitud: aNumero(aviso.recinto.longitud),
+    },
+  };
+
+  const avisoBuscado = {
+    id: aviso.avisoId,
+    id_tipo_objeto: aviso.tipoObjetoId,
+    color: aviso.color,
+    fecha_perdida: aviso.fechaPerdida,
+  };
+
+  const resultados = objetos
+    .map((objeto) =>
+      puntuarObjeto(avisoParaPuntuar, {
+        ...objeto,
+        recintoHallazgo: {
+          latitud: aNumero(objeto.recintoHallazgo.latitud),
+          longitud: aNumero(objeto.recintoHallazgo.longitud),
+        },
+      })
+    )
+    .sort((a, b) => b.scoreTotal - a.scoreTotal || a.objetoId - b.objetoId)
+    .slice(0, MAX_CANDIDATOS);
+
+  return { avisoBuscado, resultados };
 };

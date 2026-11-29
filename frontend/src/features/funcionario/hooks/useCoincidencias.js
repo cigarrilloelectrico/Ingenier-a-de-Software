@@ -1,41 +1,49 @@
 import { useEffect, useState } from "react";
-import { obtenerCoincidenciasService } from "../services/match.services";
+import { obtenerCoincidenciasService, obtenerCoincidenciasDesdeAvisoService } from "../services/match.services";
 
-export function useCoincidencias(idInicial) {
-  const [objetoId, setObjetoId] = useState(idInicial);
-  const [intento, setIntento] = useState(0); // permite repetir la búsqueda del mismo id
-  const [resultado, setResultado] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+const SERVICIO_POR_MODO = {
+  objeto: obtenerCoincidenciasService,
+  aviso: obtenerCoincidenciasDesdeAvisoService,
+};
+
+export function useCoincidencias(modo, idInicial) {
+  const [targetId, setTargetId] = useState(idInicial);
+  const [intento, setIntento] = useState(0);
+  const [ultimaRespuesta, setUltimaRespuesta] = useState(null);
+  const claveConsulta = `${modo}:${targetId}:${intento}`;
 
   useEffect(() => {
-    let cancelado = false; // evita mostrar una respuesta vieja si se buscó otro objeto mientras tanto
+    let cancelado = false;
 
-    obtenerCoincidenciasService(objetoId)
+    SERVICIO_POR_MODO[modo](targetId)
       .then((res) => {
         if (cancelado) return;
-        setResultado(res);
-        setError(null);
+        setUltimaRespuesta({ claveConsulta, resultado: res, error: null });
       })
       .catch((err) => {
         if (cancelado) return;
-        setResultado(null);
-        setError({ mensaje: err.message, status: err.status });
-      })
-      .finally(() => {
-        if (!cancelado) setLoading(false);
+        setUltimaRespuesta({
+          claveConsulta,
+          resultado: null,
+          error: { mensaje: err.message, status: err.status },
+        });
       });
 
     return () => {
       cancelado = true;
     };
-  }, [objetoId, intento]);
+  }, [modo, targetId, intento, claveConsulta]);
 
   const buscar = (id) => {
-    setLoading(true);
-    setObjetoId(id);
+    setTargetId(id);
     setIntento((n) => n + 1);
   };
+
+  const consultaActual = ultimaRespuesta?.claveConsulta === claveConsulta ? ultimaRespuesta : null;
+
+  const resultado = consultaActual?.resultado ?? null;
+  const error = consultaActual?.error ?? null;
+  const loading = consultaActual === null;
 
   return { resultado, loading, error, buscar };
 }

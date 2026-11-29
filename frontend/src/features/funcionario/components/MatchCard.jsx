@@ -1,11 +1,9 @@
-// Color según el nivel que calcula el backend (ALTA, MEDIA, BAJA)
 const ESTILOS_NIVEL = {
   ALTA: { etiqueta: "bg-green-100 text-green-800", barra: "bg-green-500" },
   MEDIA: { etiqueta: "bg-amber-100 text-amber-800", barra: "bg-amber-500" },
   BAJA: { etiqueta: "bg-slate-200 text-slate-700", barra: "bg-slate-400" },
 };
 
-// Criterios del desglose, en el orden en que se muestran
 const CRITERIOS = [
   { clave: "tipo", nombre: "Tipo de objeto" },
   { clave: "ubicacion", nombre: "Ubicación" },
@@ -14,29 +12,32 @@ const CRITERIOS = [
   { clave: "fecha", nombre: "Fecha" },
 ];
 
-// Texto corto que explica el puntaje de cada criterio
+const TEXTOS_POR_TIPO = {
+  aviso: { titulo: "Aviso", campoFecha: "fecha_perdida", etiquetaFecha: "Perdido el" },
+  objeto: { titulo: "Objeto", campoFecha: "fecha_recepcion", etiquetaFecha: "Recibido el" },
+};
+
 function explicacion(clave, dato) {
   if (clave === "senas") {
     return dato.palabrasEnComun?.length
       ? `En común: ${dato.palabrasEnComun.join(", ")}`
       : "Sin palabras en común";
   }
-  // ubicacion y fecha ya traen su propio texto (distancia en metros / diferencia de días)
   if (clave === "ubicacion" || clave === "fecha") return dato.detalle;
   return dato.coincide ? "Coincide" : "No coincide";
 }
 
-export default function MatchCard({ coincidencia }) {
+export default function MatchCard({ coincidencia, tipo = "aviso" }) {
   const { scoreTotal, nivelCoincidencia, detalles, desglose } = coincidencia;
   const estilo = ESTILOS_NIVEL[nivelCoincidencia] || ESTILOS_NIVEL.BAJA;
+  const textos = TEXTOS_POR_TIPO[tipo];
 
-  // La fecha viene como "2026-09-27T00:00:00.000Z"; con timeZone UTC no se corre un día atrás en Chile
-  const fechaPerdida = new Date(detalles.fecha_perdida).toLocaleDateString("es-CL", { timeZone: "UTC" });
+  const fecha = new Date(detalles[textos.campoFecha]).toLocaleDateString("es-CL", { timeZone: "UTC" });
 
   return (
     <article className="flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="font-semibold text-slate-900">Aviso #{detalles.id}</h3>
+        <h3 className="font-semibold text-slate-900">{textos.titulo} #{detalles.id}</h3>
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${estilo.etiqueta}`}>
           {nivelCoincidencia} · {scoreTotal}/100
         </span>
@@ -48,7 +49,7 @@ export default function MatchCard({ coincidencia }) {
           <span className="font-medium text-slate-700">Color declarado:</span> {detalles.color}
         </p>
         <p>
-          <span className="font-medium text-slate-700">Perdido el:</span> {fechaPerdida}
+          <span className="font-medium text-slate-700">{textos.etiquetaFecha}:</span> {fecha}
         </p>
       </div>
 

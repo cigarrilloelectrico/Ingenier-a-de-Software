@@ -26,8 +26,8 @@ export const crearAvisoSchema = z.object({
   descripcion: z
     .string({ required_error: "Las marcas o señas particulares son obligatorias" })
     .trim()
-    .min(20, "Las marcas o señas particulares deben tener entre 20 y 500 caracteres")
-    .max(500, "Las marcas o señas particulares deben tener entre 20 y 500 caracteres"),
+    .min(10, "Las marcas o señas particulares deben tener entre 10 y 500 caracteres")
+    .max(500, "Las marcas o señas particulares deben tener entre 10 y 500 caracteres"),
 
   fechaPerdida: z
     .string({ required_error: "La fecha de la pérdida es obligatoria" })

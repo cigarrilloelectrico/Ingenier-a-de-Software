@@ -1,30 +1,67 @@
+import fs from "node:fs";
+import path from "node:path";
 import {
+  actualizarAvisoService,
   crearAvisoService,
+  eliminarAvisoService,
+  obtenerAvisoEditableService,
   obtenerMisAvisosService,
   obtenerCatalogosService,
+  obtenerForoService,
 } from "../services/aviso.service.js";
+import { validateForoQuery } from "../validations/aviso.validations.js";
+import { crearAvisoSchema } from "../schemas/aviso.schema.js";
+import { UPLOADS_DIR } from "../middleware/upload.middleware.js";
 import {
   handleSuccess,
   handleErrorClient,
   handleErrorServer,
 } from "../handlers/responseHandlers.js";
 
-/**
- * Controlador para publicar un aviso de pérdida.
- */
+function borrarFotoSubida(file) {
+  if (file) fs.rmSync(file.path, { force: true });
+}
+
+function borrarFotoAnterior(fotoUrl) {
+  if (!fotoUrl) return;
+  const nombre = path.basename(fotoUrl);
+  fs.rmSync(path.join(UPLOADS_DIR, nombre), { force: true });
+}
+
+function responderErrorAviso(res, error) {
+  if (error.statusCode) {
+    return handleErrorClient(res, error.statusCode, error.message);
+  }
+  return handleErrorServer(res, 500, "Error al modificar el aviso", error);
+}
+
+export async function verificarAvisoEditableController(req, res, next) {
+  try {
+    await obtenerAvisoEditableService(Number(req.params.id), req.user.usuarioId);
+    next();
+  } catch (error) {
+    responderErrorAviso(res, error);
+  }
+}
+
+export function validarActualizacionAvisoController(req, res, next) {
+  const resultado = crearAvisoSchema.safeParse(req.body);
+  if (!resultado.success) {
+    borrarFotoSubida(req.file);
+    const detalles = resultado.error.issues.map((issue) => ({
+      campo: issue.path.join(".") || "cuerpo",
+      mensaje: issue.message,
+    }));
+    return handleErrorClient(res, 400, "Datos inválidos", detalles);
+  }
+
+  req.body = resultado.data;
+  next();
+}
+
 export async function crearAvisoController(req, res) {
   try {
-    // Obtenemos el usuario autenticado: desde req.user (sesión JWT) o x-user-id (Postman/pruebas)
-    const usuarioId = req.user?.usuarioId || Number(req.headers["x-user-id"]);
-
-    if (!usuarioId) {
-      return handleErrorClient(
-        res,
-        401,
-        "No autorizado. Debes iniciar sesión para publicar un aviso de pérdida"
-      );
-    }
-
+    const usuarioId = req.user.usuarioId;
     const archivoFoto = req.file || null;
     const nuevoAviso = await crearAvisoService(req.body, usuarioId, archivoFoto);
 
@@ -37,22 +74,9 @@ export async function crearAvisoController(req, res) {
   }
 }
 
-/**
- * Controlador para consultar los avisos del alumno logueado.
- */
 export async function obtenerMisAvisosController(req, res) {
   try {
-    const usuarioId = req.user?.usuarioId || Number(req.headers["x-user-id"]);
-
-    if (!usuarioId) {
-      return handleErrorClient(
-        res,
-        401,
-        "No autorizado. Debes iniciar sesión para consultar tus avisos"
-      );
-    }
-
-    const avisos = await obtenerMisAvisosService(usuarioId);
+    const avisos = await obtenerMisAvisosService(req.user.usuarioId);
     return handleSuccess(res, 200, "Avisos obtenidos exitosamente", avisos);
   } catch (error) {
     if (error.statusCode) {
@@ -62,14 +86,56 @@ export async function obtenerMisAvisosController(req, res) {
   }
 }
 
-/**
- * Controlador para obtener los catálogos (listas fijas de recintos y tipos de objeto).
- */
 export async function obtenerCatalogosController(req, res) {
   try {
     const catalogos = await obtenerCatalogosService();
     return handleSuccess(res, 200, "Catálogos obtenidos exitosamente", catalogos);
   } catch (error) {
     return handleErrorServer(res, 500, "Error al obtener los catálogos", error);
+  }
+}
+
+export async function actualizarAvisoController(req, res) {
+  try {
+    const { aviso, fotoAnterior } = await actualizarAvisoService(
+      Number(req.params.id),
+      req.user.usuarioId,
+      req.body,
+      req.file
+    );
+
+    if (req.file && fotoAnterior) {
+      try {
+        borrarFotoAnterior(fotoAnterior);
+      } catch (error) {
+        console.error("No se pudo eliminar la foto anterior del aviso:", error);
+      }
+    }
+
+    return handleSuccess(res, 200, "Aviso actualizado exitosamente", aviso);
+  } catch (error) {
+    borrarFotoSubida(req.file);
+    return responderErrorAviso(res, error);
+  }
+}
+
+export async function eliminarAvisoController(req, res) {
+  try {
+    await eliminarAvisoService(Number(req.params.id), req.user.usuarioId);
+    return handleSuccess(res, 200, "Aviso eliminado exitosamente", null);
+  } catch (error) {
+    return responderErrorAviso(res, error);
+  }
+}
+
+export async function obtenerForoController(req, res) {
+  try {
+    const { error, value } = validateForoQuery(req.query);
+    if (error) return handleErrorClient(res, 400, "Filtros inválidos", error.details);
+
+    const avisos = await obtenerForoService(value);
+    return handleSuccess(res, 200, "Foro de avisos obtenido exitosamente", avisos);
+  } catch (error) {
+    return handleErrorServer(res, 500, "Error al consultar el foro de avisos", error);
   }
 }

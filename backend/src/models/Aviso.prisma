@@ -1,4 +1,4 @@
-// Content is immutable once published (RF10), so updatedAt is the date of the last state change (RF13).
+// Students can edit or deactivate their own notices while they remain published.
 model Aviso {
   avisoId          Int           @id @default(autoincrement())
   alumnoId         Int
