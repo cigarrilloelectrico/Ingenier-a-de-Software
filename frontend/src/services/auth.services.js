@@ -1,5 +1,13 @@
 import api from "./api";
 
+export async function registrarAlumnoService({ correo }) {
+  return api.post("/auth/registro", { correo });
+}
+
+export async function verificarRegistroAlumnoService(datos) {
+  return api.post("/auth/registro/verificar", datos);
+}
+
 // Datos del usuario de la sesión actual (incluye rol y passwordTemporal)
 export async function obtenerPerfilService() {
   return api.get("/auth/me");

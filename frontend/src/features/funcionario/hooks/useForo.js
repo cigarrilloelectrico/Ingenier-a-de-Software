@@ -8,7 +8,7 @@ const FILTROS_INICIALES = {
   pagina: 1,
   recintoId: "",
   tipoObjetoId: "",
-  estado: "",
+  estado: "Publicado",
   fechaDesde: "",
   fechaHasta: "",
   orden: "reciente",

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import CampoFecha from "../../../components/CampoFecha";
 import CampoSelect from "../../../components/CampoSelect";
-import CampoTexto from "../../../components/CampoTexto";
+import CampoColor from "../../../components/CampoColor";
 import Modal from "../../../components/Modal";
 import { urlArchivoSubido } from "../../../services/media.services";
 import { useCatalogosAviso } from "../hooks/useCatalogosAviso";
@@ -33,6 +34,15 @@ const MOTIVOS_CIERRE = [
   { valor: "Recuperado", texto: "Recuperé el objeto por mi cuenta" },
   { valor: "ErrorAlDeclarar", texto: "Publiqué el aviso por error" },
 ];
+const ESTILOS_ESTADO = {
+  Publicado: "bg-green-100 text-green-800",
+  Citado: "bg-amber-100 text-amber-800",
+  Entregado: "bg-blue-100 text-blue-800",
+  Rechazado: "bg-red-100 text-red-800",
+  Cerrado: "bg-slate-200 text-slate-700",
+  Inactivo: "bg-slate-200 text-slate-500",
+};
+const ESTADOS_CERRABLES = ["Publicado", "Citado", "Rechazado"];
 const ESTILO_BOTON =
   "rounded-lg px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50";
 
@@ -40,7 +50,35 @@ function fechaParaInput(fecha) {
   return new Date(fecha).toISOString().split("T")[0];
 }
 
+function cargarEstadosGuardados(clave) {
+  try {
+    const guardados = window.localStorage.getItem(clave);
+    if (guardados === null) {
+      return { estados: ESTADOS_FILTRO.map((estado) => estado.valor), error: null };
+    }
+
+    const estados = JSON.parse(guardados);
+    if (!Array.isArray(estados) || estados.some((estado) => !ESTADOS_FILTRO.some((opcion) => opcion.valor === estado))) {
+      throw new Error("Las preferencias guardadas tienen un formato inválido.");
+    }
+
+    return {
+      estados: ESTADOS_FILTRO.map((estado) => estado.valor).filter((estado) => estados.includes(estado)),
+      error: null,
+    };
+  } catch (error) {
+    console.error("No se pudieron cargar las preferencias de Mis avisos:", error);
+    return {
+      estados: ESTADOS_FILTRO.map((estado) => estado.valor),
+      error: "No se pudieron cargar tus preferencias de filtro guardadas.",
+    };
+  }
+}
+
 export default function MisAvisos() {
+  const { usuario } = useOutletContext();
+  const clavePreferencias = `ubbica:mis-avisos:estados:${usuario.usuarioId}`;
+  const [preferenciasIniciales] = useState(() => cargarEstadosGuardados(clavePreferencias));
   const { recintos, tiposObjeto } = useCatalogosAviso();
   const [avisos, setAvisos] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -55,9 +93,8 @@ export default function MisAvisos() {
   const [comentarioCierre, setComentarioCierre] = useState("");
   const [errorCierre, setErrorCierre] = useState(null);
   const [cerrando, setCerrando] = useState(false);
-  const [estadosSeleccionados, setEstadosSeleccionados] = useState(() =>
-    ESTADOS_FILTRO.map((estado) => estado.valor)
-  );
+  const [estadosSeleccionados, setEstadosSeleccionados] = useState(preferenciasIniciales.estados);
+  const [errorPreferencias, setErrorPreferencias] = useState(preferenciasIniciales.error);
   const entradaFotoRef = useRef(null);
   const avisosFiltrados = avisos.filter((aviso) => estadosSeleccionados.includes(aviso.estado));
 
@@ -151,7 +188,7 @@ export default function MisAvisos() {
     setErrorCierre(null);
   };
 
-  const confirmarCierre = async (evento) => {
+  const cerrarAviso = async (evento) => {
     evento.preventDefault();
     if (!avisoCierre || !motivoCierre) return;
 
@@ -175,14 +212,23 @@ export default function MisAvisos() {
   };
 
   const cambiarFiltroEstado = (estado) => {
-    setEstadosSeleccionados((actuales) =>
-      actuales.includes(estado)
-        ? actuales.filter((seleccionado) => seleccionado !== estado)
-        : [...actuales, estado]
-    );
+    const nuevosEstados = estadosSeleccionados.includes(estado)
+      ? estadosSeleccionados.filter((seleccionado) => seleccionado !== estado)
+      : [...estadosSeleccionados, estado];
+    guardarEstadosSeleccionados(nuevosEstados);
+  };
+  const guardarEstadosSeleccionados = (estados) => {
+    setEstadosSeleccionados(estados);
+    try {
+      window.localStorage.setItem(clavePreferencias, JSON.stringify(estados));
+      setErrorPreferencias(null);
+    } catch (error) {
+      console.error("No se pudieron guardar las preferencias de Mis avisos:", error);
+      setErrorPreferencias("No se pudieron guardar tus preferencias de filtro.");
+    }
   };
   const mostrarTodosLosEstados = () =>
-    setEstadosSeleccionados(ESTADOS_FILTRO.map((estado) => estado.valor));
+    guardarEstadosSeleccionados(ESTADOS_FILTRO.map((estado) => estado.valor));
 
   return (
     <div>
@@ -235,6 +281,9 @@ export default function MisAvisos() {
             <p className="mt-3 text-xs text-slate-500">
               Mostrando {avisosFiltrados.length} de {avisos.length} avisos
             </p>
+            {errorPreferencias && (
+              <p role="status" className="mt-2 text-xs text-amber-700">{errorPreferencias}</p>
+            )}
           </section>
         )}
 
@@ -292,8 +341,10 @@ export default function MisAvisos() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h2 className="font-semibold text-slate-900">Aviso #{aviso.avisoId}</h2>
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                    {aviso.estado}
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${ESTILOS_ESTADO[aviso.estado] || "bg-slate-100 text-slate-700"}`}
+                  >
+                    {aviso.estado === "Inactivo" ? "Retirado" : aviso.estado}
                   </span>
                 </div>
                 <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
@@ -331,15 +382,26 @@ export default function MisAvisos() {
                     </div>
                   )}
                 </dl>
-                {aviso.estado === "Publicado" && (
+                {aviso.estado === "Citado" && aviso.citaciones?.[0] && (
+                  <div className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+                    <p className="font-medium">Te citaron a presentarte por este objeto</p>
+                    <p>
+                      {aviso.citaciones[0].objeto.recinto.nombre} · Horario: {aviso.citaciones[0].objeto.recinto.horarioAtencion}
+                    </p>
+                  </div>
+                )}
+
+                {ESTADOS_CERRABLES.includes(aviso.estado) && (
                   <div className="flex gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => comenzarEdicion(aviso)}
-                      className={`${ESTILO_BOTON} bg-blue-50 text-blue-800 hover:bg-blue-100`}
-                    >
-                      Editar
-                    </button>
+                    {aviso.estado === "Publicado" && (
+                      <button
+                        type="button"
+                        onClick={() => comenzarEdicion(aviso)}
+                        className={`${ESTILO_BOTON} bg-blue-50 text-blue-800 hover:bg-blue-100`}
+                      >
+                        Editar
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => abrirCierre(aviso)}
@@ -362,7 +424,7 @@ export default function MisAvisos() {
                     opciones={tiposObjeto.map((tipo) => ({ valor: tipo.tipoObjetoId, texto: tipo.nombre }))}
                     textoTodos="Selecciona un tipo..."
                   />
-                  <CampoTexto
+                  <CampoColor
                     etiqueta="Color"
                     valor={valores.color}
                     onCambiar={(valor) => cambiarValor("color", valor)}
@@ -414,10 +476,10 @@ export default function MisAvisos() {
       {avisoCierre && (
         <Modal
           titulo="Cerrar aviso"
-          descripcion="El aviso dejará de aparecer como publicado y se conservará en tu historial. Esta acción es definitiva."
+          descripcion="Dejará de aparecer como publicado y se conservará en tu historial. Esta acción es definitiva."
           onCerrar={cerrando ? undefined : cancelarCierre}
         >
-          <form onSubmit={confirmarCierre} className="space-y-4">
+          <form onSubmit={cerrarAviso} className="space-y-4">
             {errorCierre && (
               <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{errorCierre}</p>
             )}

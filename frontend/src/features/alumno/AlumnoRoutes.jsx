@@ -7,7 +7,7 @@ export default function AlumnoRoutes() {
   return (
     <Routes>
       <Route element={<AlumnoLayout />}>
-        <Route index element={<Navigate to="crear-aviso" replace />} />
+        <Route index element={<Navigate to="mis-avisos" replace />} />
         <Route path="crear-aviso" element={<CrearAviso />} />
         <Route path="mis-avisos" element={<MisAvisos />} />
       </Route>

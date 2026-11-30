@@ -1,13 +1,13 @@
 import { prisma } from "../config/configDb.js";
 
-// Quién entregó el objeto: el alumno elegido o, si no se eligió ninguno, el funcionario que lo registra
+const errorHttp = (statusCode, message) => Object.assign(new Error(message), { statusCode });
+
 async function resolverEntregadoPor(entregadoPorAlumnoId, funcionarioId) {
   if (entregadoPorAlumnoId) {
     const alumno = await prisma.usuario.findUnique({ where: { usuarioId: entregadoPorAlumnoId } });
-    if (!alumno || alumno.rol !== "Alumno") {
-      const error = new Error("El alumno que entregó el objeto no existe.");
-      error.statusCode = 400;
-      throw error;
+    if (!alumno) throw errorHttp(404, "El alumno que entregó el objeto no existe.");
+    if (alumno.rol !== "Alumno") {
+      throw errorHttp(400, "El usuario seleccionado no es un alumno.");
     }
     const nombreAlumno = alumno.nombre ? `${alumno.nombre} ${alumno.apellidos}` : alumno.correo;
     return { entregadoPorAlumnoId, entregadoPor: nombreAlumno };
@@ -38,22 +38,20 @@ export async function visualizarInventarioService({ pagina = 1, recintoId, tipoO
 }
 
 export async function registrarObjetoService(funcionarioId, recintoFuncionarioId, { tipoObjetoId, recintoHallazgoId, color, descripcion, fechaRecepcion, entregadoPorAlumnoId, fotosUrl }) {
-  //Validar que el tipo y el recinto del hallazgo existan y estén activos
   const tipoObjeto = await prisma.tipoObjeto.findUnique({ where: { tipoObjetoId } });
-  if (!tipoObjeto || tipoObjeto.estado !== "Activo") {
-    const error = new Error("El tipo de objeto no existe o no está activo.");
-    error.statusCode = 400;
-    throw error;
+  if (!tipoObjeto) throw errorHttp(404, "El tipo de objeto no existe.");
+  if (tipoObjeto.estado !== "Activo") {
+    throw errorHttp(409, "El tipo de objeto no está activo.");
   }
 
   const recintoHallazgo = await prisma.recinto.findUnique({ where: { recintoId: recintoHallazgoId } });
-  if (!recintoHallazgo || recintoHallazgo.estado !== "Activo") {
-    const error = new Error("El recinto del hallazgo no existe o no está activo.");
-    error.statusCode = 400;
-    throw error;
+  if (!recintoHallazgo) {
+    throw errorHttp(404, "El recinto del hallazgo no existe.");
+  }
+  if (recintoHallazgo.estado !== "Activo") {
+    throw errorHttp(409, "El recinto del hallazgo no está activo.");
   }
 
-  //Validaciones regla de negocio
   if (fechaRecepcion > new Date()) {
     const error = new Error("La fecha de recepción no puede ser futura.");
     error.statusCode = 400;
@@ -65,11 +63,8 @@ export async function registrarObjetoService(funcionarioId, recintoFuncionarioId
     throw error;
   }
 
-  // resolverEntregadoPor puede lanzar su propio error (ej: el alumno elegido no existe);
-  // no se envuelve en try/catch aquí para no perder su statusCode
   const entrega = await resolverEntregadoPor(entregadoPorAlumnoId, funcionarioId);
 
-  //Registrar el objeto en el recinto del funcionario junto con sus fotos
   return await prisma.objeto.create({
     data: {
       recintoId: recintoFuncionarioId,
@@ -81,7 +76,7 @@ export async function registrarObjetoService(funcionarioId, recintoFuncionarioId
       fechaRecepcion,
       entregadoPorAlumnoId: entrega.entregadoPorAlumnoId,
       entregadoPor: entrega.entregadoPor,
-      fotos: { create: fotosUrl.map((fotoUrl) => ({ fotoUrl })) }, // arreglo strings a arreglo objetos
+      fotos: { create: fotosUrl.map((fotoUrl) => ({ fotoUrl })) },
     },
     include: { fotos: true },
   });
@@ -89,24 +84,43 @@ export async function registrarObjetoService(funcionarioId, recintoFuncionarioId
 
 export async function actualizarObjetoService(objetoId, recintoFuncionarioId, { tipoObjetoId, recintoHallazgoId, color, descripcion, fechaRecepcion, entregadoPorAlumnoId }) {
   try {
-    //Encontrar el objeto a actualizar   
     const objeto = await prisma.objeto.findUnique({
       where: { objetoId },
       include: { citaciones: true },
     });
 
-    //Validaciones regla de negocio
-    if (!objeto) throw new Error("Objeto no encontrado.");
-    if (objeto.recintoId !== recintoFuncionarioId) throw new Error("Solo puedes modificar objetos de tu recinto.");
-    if (objeto.estado !== "Disponible") throw new Error("Solo se pueden modificar objetos disponibles.");
-    if (objeto.citaciones.length > 0) throw new Error("El objeto ya fue cruzado con un aviso y no se puede modificar.");
-    //Si se corrige quién lo entregó, se valida el alumno y se actualiza también su nombre
+    if (!objeto) throw errorHttp(404, "Objeto no encontrado.");
+    if (objeto.recintoId !== recintoFuncionarioId) {
+      throw errorHttp(403, "Solo puedes modificar objetos de tu recinto.");
+    }
+    if (objeto.estado !== "Disponible") {
+      throw errorHttp(409, "Solo se pueden modificar objetos disponibles.");
+    }
+    if (objeto.citaciones.length > 0) {
+      throw errorHttp(409, "El objeto ya fue cruzado con un aviso y no se puede modificar.");
+    }
+    if (tipoObjetoId !== undefined) {
+      const tipoObjeto = await prisma.tipoObjeto.findUnique({ where: { tipoObjetoId } });
+      if (!tipoObjeto) throw errorHttp(404, "El tipo de objeto no existe.");
+      if (tipoObjeto.estado !== "Activo") {
+        throw errorHttp(409, "El tipo de objeto no está activo.");
+      }
+    }
+    if (recintoHallazgoId !== undefined) {
+      const recintoHallazgo = await prisma.recinto.findUnique({ where: { recintoId: recintoHallazgoId } });
+      if (!recintoHallazgo) {
+        throw errorHttp(404, "El recinto del hallazgo no existe.");
+      }
+      if (recintoHallazgo.estado !== "Activo") {
+        throw errorHttp(409, "El recinto del hallazgo no está activo.");
+      }
+    }
+
     let entrega = {};
     if (entregadoPorAlumnoId) {
       entrega = await resolverEntregadoPor(entregadoPorAlumnoId, objeto.registradoPorId);
     }
 
-    //Validaciones Actualizar el objeto con los parametros
     return await prisma.objeto.update({
       where: { objetoId },
       data: {
@@ -120,6 +134,7 @@ export async function actualizarObjetoService(objetoId, recintoFuncionarioId, { 
       },
     });
   } catch (error) {
+    if (error.statusCode) throw error;
     throw new Error(`Error al actualizar el objeto ${error.message}`);
   }
 }

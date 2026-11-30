@@ -3,7 +3,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useCatalogosAviso } from "../hooks/useCatalogosAviso";
 import { crearAvisoService } from "../services/aviso.services";
 import CampoSelect from "../../../components/CampoSelect";
-import CampoTexto from "../../../components/CampoTexto";
+import CampoColor from "../../../components/CampoColor";
 import CampoFecha from "../../../components/CampoFecha";
 
 function fechaLocalParaInput(fecha) {
@@ -167,11 +167,11 @@ export default function CrearAviso() {
               textoTodos={cargando ? "Cargando..." : "Selecciona un tipo..."}
             />
 
-            <CampoTexto
+            <CampoColor
               etiqueta="Color"
               valor={valores.color}
               onCambiar={(valor) => cambiarValor("color", valor)}
-              placeholder="Ej: Negro con detalles rojos"
+              placeholder="Ej: Negro o negro con detalles rojos"
             />
 
             <label className="flex flex-col gap-1.5">

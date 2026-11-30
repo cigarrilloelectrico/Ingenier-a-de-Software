@@ -8,6 +8,7 @@ import tipoObjetoRouter from "./tipoObjeto.routes.js";
 import funcionarioRouter from "./funcionario.routes.js";
 import bitacoraRouter from "./bitacora.routes.js";
 import alumnoRouter from "./alumno.routes.js";
+import citacionRouter from "./citacion.routes.js";
 
 export function routerApi(app) {
   const router = Router();
@@ -21,6 +22,7 @@ export function routerApi(app) {
   router.use("/funcionarios", funcionarioRouter);
   router.use("/bitacora", bitacoraRouter);
   router.use("/alumnos", alumnoRouter);
+  router.use("/citaciones", citacionRouter);
 
   app.use("/api", router);
 }

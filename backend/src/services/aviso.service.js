@@ -39,7 +39,7 @@ export async function crearAvisoService(datos, usuarioId, archivoFoto = null) {
     const error = new Error(
       "Debes tener tus datos personales completos (Nombre, Apellidos, Rut y Carrera) para poder publicar un aviso"
     );
-    error.statusCode = 400;
+    error.statusCode = 409;
     throw error;
   }
 
@@ -63,7 +63,7 @@ export async function crearAvisoService(datos, usuarioId, archivoFoto = null) {
     const error = new Error(
       "No puedes publicar un nuevo aviso porque ya tienes cinco avisos abiertos simultáneamente"
     );
-    error.statusCode = 400;
+    error.statusCode = 409;
     throw error;
   }
 
@@ -71,21 +71,15 @@ export async function crearAvisoService(datos, usuarioId, archivoFoto = null) {
     where: { tipoObjetoId: datos.tipoObjetoId },
   });
 
-  if (!tipoObjeto || tipoObjeto.estado !== "Activo") {
-    const error = new Error("El tipo de objeto seleccionado no es válido o no se encuentra activo");
-    error.statusCode = 400;
-    throw error;
-  }
+  if (!tipoObjeto) throw errorHttp(404, "El tipo de objeto seleccionado no existe");
+  if (tipoObjeto.estado !== "Activo") throw errorHttp(409, "El tipo de objeto seleccionado no está activo");
 
   const recinto = await prisma.recinto.findUnique({
     where: { recintoId: datos.recintoId },
   });
 
-  if (!recinto || recinto.estado !== "Activo") {
-    const error = new Error("El recinto seleccionado no es válido o no se encuentra activo");
-    error.statusCode = 400;
-    throw error;
-  }
+  if (!recinto) throw errorHttp(404, "El recinto seleccionado no existe");
+  if (recinto.estado !== "Activo") throw errorHttp(409, "El recinto seleccionado no está activo");
 
   const fotoUrl = archivoFoto ? `/uploads/${archivoFoto.filename}` : null;
 
@@ -126,16 +120,14 @@ export async function actualizarAvisoService(avisoId, alumnoId, datos, archivoFo
   const tipoObjeto = await prisma.tipoObjeto.findUnique({
     where: { tipoObjetoId: datos.tipoObjetoId },
   });
-  if (!tipoObjeto || tipoObjeto.estado !== "Activo") {
-    throw errorHttp(400, "El tipo de objeto seleccionado no es válido o no se encuentra activo");
-  }
+  if (!tipoObjeto) throw errorHttp(404, "El tipo de objeto seleccionado no existe");
+  if (tipoObjeto.estado !== "Activo") throw errorHttp(409, "El tipo de objeto seleccionado no está activo");
 
   const recinto = await prisma.recinto.findUnique({
     where: { recintoId: datos.recintoId },
   });
-  if (!recinto || recinto.estado !== "Activo") {
-    throw errorHttp(400, "El recinto seleccionado no es válido o no se encuentra activo");
-  }
+  if (!recinto) throw errorHttp(404, "El recinto seleccionado no existe");
+  if (recinto.estado !== "Activo") throw errorHttp(409, "El recinto seleccionado no está activo");
 
   const aviso = await prisma.$transaction(async (tx) => {
     const result = await tx.aviso.updateMany({
@@ -174,42 +166,64 @@ export async function actualizarAvisoService(avisoId, alumnoId, datos, archivoFo
 }
 
 export async function cerrarAvisoService(avisoId, alumnoId, { motivoCierre, comentarioCierre = "" }) {
-  const result = await prisma.aviso.updateMany({
-    where: { avisoId, alumnoId, estado: "Publicado" },
-    data: {
-      estado: "Cerrado",
-      motivoCierre,
-      comentarioCierre: comentarioCierre || null,
-    },
-  });
-
-  if (result.count === 0) {
-    const aviso = await prisma.aviso.findFirst({
-      where: { avisoId, alumnoId },
-      select: { estado: true },
+  return prisma.$transaction(async (tx) => {
+    const result = await tx.aviso.updateMany({
+      where: {
+        avisoId,
+        alumnoId,
+        estado: { in: ["Publicado", "Citado", "Rechazado"] },
+      },
+      data: {
+        estado: "Cerrado",
+        motivoCierre,
+        comentarioCierre: comentarioCierre || null,
+      },
     });
-    if (!aviso) throw errorHttp(404, "Aviso no encontrado");
-    if (aviso.estado === "Entregado") {
-      throw errorHttp(409, "No puedes cerrar un aviso que ya fue entregado");
-    }
-    if (aviso.estado === "Cerrado") {
-      throw errorHttp(409, "El aviso ya está cerrado");
-    }
-    if (aviso.estado === "Inactivo") {
-      throw errorHttp(409, "No puedes cerrar un aviso inactivo");
-    }
-    throw errorHttp(409, "Solo puedes cerrar avisos que sigan publicados");
-  }
 
-  const avisoCerrado = await prisma.aviso.findUnique({
-    where: { avisoId },
-    include: {
-      tipoObjeto: { select: { tipoObjetoId: true, nombre: true } },
-      recinto: { select: { recintoId: true, nombre: true } },
-    },
+    if (result.count === 0) {
+      const aviso = await tx.aviso.findFirst({
+        where: { avisoId, alumnoId },
+        select: { estado: true },
+      });
+      if (!aviso) throw errorHttp(404, "Aviso no encontrado");
+      if (aviso.estado === "Entregado") {
+        throw errorHttp(409, "No puedes cerrar un aviso que ya fue entregado");
+      }
+      if (aviso.estado === "Cerrado") {
+        throw errorHttp(409, "El aviso ya está cerrado");
+      }
+      if (aviso.estado === "Inactivo") {
+        throw errorHttp(409, "No puedes cerrar un aviso inactivo");
+      }
+      throw errorHttp(409, "El aviso ya no está en un estado que permita cerrarlo");
+    }
+
+    const citacionesVigentes = await tx.citacion.findMany({
+      where: { avisoId, estado: "Vigente" },
+      select: { citacionId: true, objetoId: true },
+    });
+    const citacionIds = citacionesVigentes.map((citacion) => citacion.citacionId);
+    const objetoIds = citacionesVigentes.map((citacion) => citacion.objetoId);
+
+    await tx.objeto.updateMany({
+      where: { objetoId: { in: objetoIds }, estado: "Reservado" },
+      data: { estado: "Disponible" },
+    });
+    await tx.citacion.updateMany({
+      where: { citacionId: { in: citacionIds }, estado: "Vigente" },
+      data: { estado: "Caducada" },
+    });
+
+    const avisoCerrado = await tx.aviso.findUnique({
+      where: { avisoId },
+      include: {
+        tipoObjeto: { select: { tipoObjetoId: true, nombre: true } },
+        recinto: { select: { recintoId: true, nombre: true } },
+      },
+    });
+    if (!avisoCerrado) throw errorHttp(404, "Aviso no encontrado");
+    return avisoCerrado;
   });
-  if (!avisoCerrado) throw errorHttp(404, "Aviso no encontrado");
-  return avisoCerrado;
 }
 
 /**
@@ -231,6 +245,17 @@ export async function obtenerMisAvisosService(usuarioId) {
         select: {
           recintoId: true,
           nombre: true,
+        },
+      },
+      citaciones: {
+        where: { estado: "Vigente" },
+        select: {
+          citacionId: true,
+          objeto: {
+            select: {
+              recinto: { select: { nombre: true, horarioAtencion: true } },
+            },
+          },
         },
       },
     },
@@ -269,7 +294,7 @@ export async function obtenerForoService({
   const where = {
     recintoId,
     tipoObjetoId,
-    estado: estado || { notIn: ["Cerrado", "Entregado", "Inactivo"] },
+    ...(estado ? { estado } : {}),
     fechaPerdida: { gte: fechaDesde, lte: fechaHasta },
   };
 

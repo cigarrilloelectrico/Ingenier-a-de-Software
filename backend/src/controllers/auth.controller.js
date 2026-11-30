@@ -5,6 +5,7 @@ import {
   loginPersonalService,
   logoutService,
   obtenerPerfilService,
+  verificarRegistroAlumnoService,
 } from "../services/auth.service.js";
 import {
   handleSuccess,
@@ -23,12 +24,36 @@ export async function registrarAlumnoController(req, res) {
 
     return handleSuccess(
       res,
-      201,
-      "Registro creado. Revisa tu correo para obtener el código de verificación.",
+      result.reenviado ? 200 : 201,
+      result.reenviado
+        ? "Enviamos un nuevo código de verificación a tu correo."
+        : "Enviamos un código de verificación a tu correo.",
       result.usuario
     );
   } catch (error) {
-    return handleErrorServer(res, 503, "No fue posible enviar el código de verificación.", error.message);
+    const statusCode =
+      Number.isInteger(error?.statusCode) && error.statusCode >= 500 && error.statusCode <= 599
+        ? error.statusCode
+        : 500;
+    return handleErrorServer(res, statusCode, "No fue posible enviar el código de verificación.", error);
+  }
+}
+
+export async function verificarRegistroAlumnoController(req, res) {
+  try {
+    const result = await verificarRegistroAlumnoService(req.body);
+    if (result.error) {
+      return handleErrorClient(res, result.statusCode || 400, result.error);
+    }
+
+    return handleSuccess(
+      res,
+      200,
+      "Cuenta creada. Ya puedes iniciar sesión con tu correo y contraseña.",
+      result.usuario
+    );
+  } catch (error) {
+    return handleErrorServer(res, 500, "No fue posible verificar el código.", error);
   }
 }
 

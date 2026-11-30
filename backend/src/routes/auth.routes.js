@@ -6,12 +6,14 @@ import {
   loginPersonalController,
   logoutController,
   perfilController,
+  verificarRegistroAlumnoController,
 } from "../controllers/auth.controller.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
   loginFuncionarioSchema,
   loginSchema,
   registroAlumnoSchema,
+  verificarRegistroAlumnoSchema,
 } from "../schemas/auth.schema.js";
 import { authPasswordTemporalMiddleware } from "../middleware/auth.middleware.js";
 
@@ -21,6 +23,11 @@ router.post(
   "/registro",
   validate(registroAlumnoSchema, "Datos de registro inválidos."),
   registrarAlumnoController
+);
+router.post(
+  "/registro/verificar",
+  validate(verificarRegistroAlumnoSchema, "Datos de verificación inválidos."),
+  verificarRegistroAlumnoController
 );
 
 /**

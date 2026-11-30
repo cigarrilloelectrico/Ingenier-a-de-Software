@@ -28,6 +28,7 @@ export async function visualizarRecintosController(req, res) {
     const recintos = await visualizarRecintosService({ estado });
     handleSuccess(res, 200, "Recintos obtenidos", recintos);
   } catch (error) {
+    if (error.statusCode) return handleErrorClient(res, error.statusCode, error.message);
     handleErrorServer(res, 500, error.message);
   }
 }
@@ -41,6 +42,7 @@ export async function crearRecintoController(req, res) {
     const recinto = await crearRecintoService(req.user.usuarioId, value);
     handleSuccess(res, 201, "Recinto creado", recinto);
   } catch (error) {
+    if (error.statusCode) return handleErrorClient(res, error.statusCode, error.message);
     handleErrorServer(res, 500, error.message);
   }
 }
@@ -55,6 +57,7 @@ export async function actualizarRecintoController(req, res) {
     const recinto = await actualizarRecintoService(id, req.user.usuarioId, value);
     handleSuccess(res, 200, "Recinto actualizado", recinto);
   } catch (error) {
+    if (error.statusCode) return handleErrorClient(res, error.statusCode, error.message);
     handleErrorServer(res, 500, error.message);
   }
 }
@@ -66,6 +69,7 @@ export async function desactivarRecintoController(req, res) {
     const recinto = await desactivarRecintoService(id, req.user.usuarioId);
     handleSuccess(res, 200, "Recinto desactivado", recinto);
   } catch (error) {
+    if (error.statusCode) return handleErrorClient(res, error.statusCode, error.message);
     handleErrorServer(res, 500, error.message);
   }
 }
@@ -77,6 +81,7 @@ export async function reactivarRecintoController(req, res) {
     const recinto = await reactivarRecintoService(id, req.user.usuarioId);
     handleSuccess(res, 200, "Recinto reactivado", recinto);
   } catch (error) {
+    if (error.statusCode) return handleErrorClient(res, error.statusCode, error.message);
     handleErrorServer(res, 500, error.message);
   }
 }

@@ -5,6 +5,7 @@ import {
   registrarObjeto,
 } from '../services/inventario.service';
 import Modal from './Modal';
+import CampoColor from './CampoColor';
 import { obtenerAlumnosService } from '../services/alumno.services';
 import { ESTILO_BOTON_PRIMARIO, ESTILO_BOTON_SECUNDARIO } from './estilosBotones';
 
@@ -180,19 +181,14 @@ function RegistroObjeto({ onRegistrado, onCerrar }) {
             </select>
           </label>
 
-          <label htmlFor="color" className="flex flex-col gap-1.5">
-            <span className={ESTILO_ETIQUETA}>Color</span>
-            <input
-              id="color"
-              name="color"
-              type="text"
-              value={formulario.color}
-              onChange={manejarCambio}
-              maxLength={40}
-              required
-              className={ESTILO_CAMPO}
-            />
-          </label>
+          <CampoColor
+            etiqueta="Color"
+            id="color"
+            valor={formulario.color}
+            onCambiar={(value) => setFormulario((anterior) => ({ ...anterior, color: value }))}
+            required
+            className={ESTILO_CAMPO}
+          />
 
           <label htmlFor="recintoHallazgoId" className="flex flex-col gap-1.5">
             <span className={ESTILO_ETIQUETA}>Lugar del hallazgo</span>
