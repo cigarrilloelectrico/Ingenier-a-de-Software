@@ -54,7 +54,7 @@ export default function Inventario({ soloLectura = false }) {
     <div>
       {/* Encabezado */}
       <header className="border-b border-slate-200 bg-white">
-        <div className="flex items-center justify-between px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Inventario</h1>
             <p className="text-sm text-slate-500">Objetos encontrados en todos los recintos</p>
@@ -70,7 +70,7 @@ export default function Inventario({ soloLectura = false }) {
       <main className="space-y-6 px-6 py-6">
         {/* Filtros: cada cambio vuelve a pedir el inventario desde la página 1 */}
         <section className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-slate-900">Filtros</h2>
             <button
               type="button"
