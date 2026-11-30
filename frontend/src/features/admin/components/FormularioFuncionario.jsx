@@ -58,7 +58,7 @@ export default function FormularioFuncionario({ recintos, onAgregado, onCerrar }
           tipo="email"
           valor={datos.correo}
           onCambiar={(valor) => cambiarDato("correo", valor)}
-          placeholder="nombre@ubiobio.cl"
+          placeholder="nombre@correo.cl"
           autoComplete="off"
         />
         <CampoSelect

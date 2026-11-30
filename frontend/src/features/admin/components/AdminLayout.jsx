@@ -26,7 +26,7 @@ export default function AdminLayout() {
   if (revisando) return null;
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-slate-50 md:flex-row">
       <Sidebar rol="Administrador" enlaces={ENLACES} usuario={usuario} onCerrarSesion={cerrarSesion} />
       <div className="flex-1 overflow-x-hidden">
         <Outlet />
