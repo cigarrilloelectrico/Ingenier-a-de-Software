@@ -9,9 +9,12 @@ import {
 
 let transporter;
 
+const errorServicioCorreo = (causa) =>
+  Object.assign(new Error("No fue posible enviar el correo."), { statusCode: 503, cause: causa });
+
 function getTransporter() {
   if (!EMAIL_USER || !EMAIL_PASS) {
-    throw new Error("El servicio de correo no está configurado.");
+    throw errorServicioCorreo(new Error("El servicio de correo no está configurado."));
   }
 
   transporter ??= nodemailer.createTransport({
@@ -27,8 +30,17 @@ function getTransporter() {
   return transporter;
 }
 
+async function enviarCorreo(opciones) {
+  try {
+    await getTransporter().sendMail(opciones);
+  } catch (error) {
+    if (error.statusCode === 503) throw error;
+    throw errorServicioCorreo(error);
+  }
+}
+
 export async function enviarCodigoVerificacion({ correo, codigo }) {
-  await getTransporter().sendMail({
+  await enviarCorreo({
     from: EMAIL_FROM,
     to: correo,
     subject: "Verifica tu cuenta en UBBICA",
@@ -46,9 +58,8 @@ export async function enviarCodigoVerificacion({ correo, codigo }) {
 
 }
 
-// Aviso de cuenta de funcionario creada con su contraseña temporal de 6 dígitos (RF35)
 export async function enviarPasswordTemporal({ correo, nombre, claveTemporal }) {
-  await getTransporter().sendMail({
+  await enviarCorreo({
     from: EMAIL_FROM,
     to: correo,
     subject: "Tu cuenta de funcionario en UBBICA",

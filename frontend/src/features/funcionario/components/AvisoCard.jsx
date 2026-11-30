@@ -2,9 +2,9 @@ import { Link } from "react-router-dom";
 import { urlFotoAviso } from "../services/aviso.services";
 
 const ESTILOS_ESTADO = {
-  Publicado: "bg-blue-100 text-blue-800",
+  Publicado: "bg-green-100 text-green-800",
   Citado: "bg-amber-100 text-amber-800",
-  Entregado: "bg-green-100 text-green-800",
+  Entregado: "bg-blue-100 text-blue-800",
   Rechazado: "bg-red-100 text-red-800",
   Cerrado: "bg-slate-200 text-slate-700",
   Inactivo: "bg-slate-200 text-slate-500",
@@ -17,11 +17,15 @@ export default function AvisoCard({ aviso }) {
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-      <div className="aspect-[4/3] bg-slate-100">
+      <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-slate-100">
         {urlFoto ? (
-          <img src={urlFoto} alt={aviso.tipoObjeto.nombre} className="h-full w-full object-cover" />
+          <img
+            src={urlFoto}
+            alt={aviso.tipoObjeto.nombre}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-slate-400">Sin foto</div>
+          <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-400">Sin foto</div>
         )}
       </div>
 

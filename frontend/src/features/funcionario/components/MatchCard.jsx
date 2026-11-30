@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { ESTILO_BOTON_PRIMARIO } from "../../../components/estilosBotones";
+import CitarModal from "./CitarModal";
+
 const ESTILOS_NIVEL = {
   ALTA: { etiqueta: "bg-green-100 text-green-800", barra: "bg-green-500" },
   MEDIA: { etiqueta: "bg-amber-100 text-amber-800", barra: "bg-amber-500" },
@@ -13,8 +17,8 @@ const CRITERIOS = [
 ];
 
 const TEXTOS_POR_TIPO = {
-  aviso: { titulo: "Aviso", campoFecha: "fecha_perdida", etiquetaFecha: "Perdido el" },
-  objeto: { titulo: "Objeto", campoFecha: "fecha_recepcion", etiquetaFecha: "Recibido el" },
+  aviso: { titulo: "Aviso", campoFecha: "fecha_perdida", etiquetaFecha: "Perdido el", estadoCitable: "publicado" },
+  objeto: { titulo: "Objeto", campoFecha: "fecha_recepcion", etiquetaFecha: "Recibido el", estadoCitable: "disponible" },
 };
 
 function explicacion(clave, dato) {
@@ -27,12 +31,17 @@ function explicacion(clave, dato) {
   return dato.coincide ? "Coincide" : "No coincide";
 }
 
-export default function MatchCard({ coincidencia, tipo = "aviso" }) {
+export default function MatchCard({ coincidencia, tipo = "aviso", idConsultado, onCitado }) {
   const { scoreTotal, nivelCoincidencia, detalles, desglose } = coincidencia;
   const estilo = ESTILOS_NIVEL[nivelCoincidencia] || ESTILOS_NIVEL.BAJA;
   const textos = TEXTOS_POR_TIPO[tipo];
+  const [citando, setCitando] = useState(false);
 
   const fecha = new Date(detalles[textos.campoFecha]).toLocaleDateString("es-CL", { timeZone: "UTC" });
+
+  const puedeCitar = detalles.estado === textos.estadoCitable;
+  const avisoId = tipo === "aviso" ? detalles.id : idConsultado;
+  const objetoId = tipo === "objeto" ? detalles.id : idConsultado;
 
   return (
     <article className="flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
@@ -72,6 +81,24 @@ export default function MatchCard({ coincidencia, tipo = "aviso" }) {
           );
         })}
       </ul>
+
+      {puedeCitar && (
+        <button type="button" onClick={() => setCitando(true)} className={`${ESTILO_BOTON_PRIMARIO} w-full`}>
+          Citar
+        </button>
+      )}
+
+      {citando && (
+        <CitarModal
+          avisoId={avisoId}
+          objetoId={objetoId}
+          onCitado={() => {
+            setCitando(false);
+            onCitado?.();
+          }}
+          onCerrar={() => setCitando(false)}
+        />
+      )}
     </article>
   );
 }

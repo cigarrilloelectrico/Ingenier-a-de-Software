@@ -7,6 +7,45 @@ const RADIO_TIERRA_METROS = 6371000;
 
 const PESOS = { tipo: 40, ubicacion: 20, senas: 20, fecha: 10, color: 10 };
 
+const FORMAS_COLOR = new Map([
+  ...["negro", "negra", "negros", "negras"].map((forma) => [forma, "negro"]),
+  ...["blanco", "blanca", "blancos", "blancas"].map((forma) => [forma, "blanco"]),
+  ...["gris", "grises"].map((forma) => [forma, "gris"]),
+  ...["plateado", "plateada", "plateados", "plateadas"].map((forma) => [forma, "plateado"]),
+  ...["rojo", "roja", "rojos", "rojas"].map((forma) => [forma, "rojo"]),
+  ...["azul", "azules"].map((forma) => [forma, "azul"]),
+  ...["celeste", "celestes"].map((forma) => [forma, "celeste"]),
+  ...["verde", "verdes"].map((forma) => [forma, "verde"]),
+  ...["amarillo", "amarilla", "amarillos", "amarillas"].map((forma) => [forma, "amarillo"]),
+  ...["naranjo", "naranja", "naranjos", "naranjas"].map((forma) => [forma, "naranjo"]),
+  ...["morado", "morada", "morados", "moradas"].map((forma) => [forma, "morado"]),
+  ...["violeta", "violetas"].map((forma) => [forma, "violeta"]),
+  ...["rosado", "rosada", "rosados", "rosadas", "rosa"].map((forma) => [forma, "rosado"]),
+  ...["cafe", "cafes"].map((forma) => [forma, "cafe"]),
+  ...["marron", "marrones"].map((forma) => [forma, "marron"]),
+  ...["beige", "beiges"].map((forma) => [forma, "beige"]),
+  ...["dorado", "dorada", "dorados", "doradas"].map((forma) => [forma, "dorado"]),
+  ...["burdeo", "burdeos"].map((forma) => [forma, "burdeo"]),
+  ...["turquesa", "turquesas"].map((forma) => [forma, "turquesa"]),
+  ...["lila", "lilas"].map((forma) => [forma, "lila"]),
+  ...["fucsia", "fucsias"].map((forma) => [forma, "fucsia"]),
+  ...["cobre", "cobres"].map((forma) => [forma, "cobre"]),
+  ...["transparente", "transparentes"].map((forma) => [forma, "transparente"]),
+  ...["multicolor", "multicolores"].map((forma) => [forma, "multicolor"]),
+]);
+
+export const normalizarColor = (color) =>
+  (color || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((palabra) => FORMAS_COLOR.get(palabra) || palabra)
+    .join(" ");
+
 // Sin señas parecidas el máximo es 80
 const UMBRAL_ALTA = 85;
 const UMBRAL_MEDIA = 50;
@@ -164,7 +203,7 @@ const calcularPuntaje = (objeto, aviso) => {
   const metros = distanciaMetros(objeto.recintoHallazgo, aviso.recinto);
   const resUbicacion = calcularPuntajeUbicacion(metros);
 
-  const coincideColor = aviso.color?.trim().toLowerCase() === objeto.color?.trim().toLowerCase();
+  const coincideColor = normalizarColor(aviso.color) === normalizarColor(objeto.color);
   const puntosColor = coincideColor ? PESOS.color : 0;
 
   const senas = compararSenas(objeto.descripcion, aviso.descripcion);

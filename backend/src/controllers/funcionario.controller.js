@@ -2,6 +2,18 @@ import { visualizarFuncionariosService, obtenerFuncionarioService, crearFunciona
 import { handleSuccess, handleErrorClient, handleErrorServer } from "../handlers/responseHandlers.js";
 import { validateFuncionarioBody, validateFuncionarioQuery, validateFuncionarioRecinto, validatePasswordTemporal } from "../validations/funcionario.validations.js";
 
+function responderErrorFuncionario(res, error, mensajeGenerico) {
+  const statusCode = error?.statusCode;
+
+  if (Number.isInteger(statusCode) && statusCode >= 400 && statusCode < 500) {
+    return handleErrorClient(res, statusCode, error.message);
+  }
+
+  const statusServidor =
+    Number.isInteger(statusCode) && statusCode >= 500 && statusCode <= 599 ? statusCode : 500;
+  return handleErrorServer(res, statusServidor, mensajeGenerico, error);
+}
+
 export async function visualizarFuncionariosController(req, res) {
   try {
     const { error, value } = validateFuncionarioQuery(req.query);
@@ -10,7 +22,7 @@ export async function visualizarFuncionariosController(req, res) {
     const funcionarios = await visualizarFuncionariosService(value);
     handleSuccess(res, 200, "Funcionarios obtenidos", funcionarios);
   } catch (error) {
-    handleErrorServer(res, 500, error.message);
+    return responderErrorFuncionario(res, error, "Error al obtener los funcionarios");
   }
 }
 
@@ -21,7 +33,7 @@ export async function obtenerFuncionarioController(req, res) {
     const funcionario = await obtenerFuncionarioService(id);
     handleSuccess(res, 200, "Funcionario obtenido", funcionario);
   } catch (error) {
-    handleErrorServer(res, 500, error.message);
+    return responderErrorFuncionario(res, error, "Error al obtener el funcionario");
   }
 }
 
@@ -34,7 +46,7 @@ export async function crearFuncionarioController(req, res) {
     const funcionario = await crearFuncionarioService(req.user.usuarioId, value);
     handleSuccess(res, 201, "Funcionario creado. Su contraseña temporal fue enviada a su correo", funcionario);
   } catch (error) {
-    handleErrorServer(res, 500, error.message);
+    return responderErrorFuncionario(res, error, "Error al crear el funcionario");
   }
 }
 
@@ -48,7 +60,7 @@ export async function cambiarRecintoFuncionarioController(req, res) {
     const funcionario = await cambiarRecintoFuncionarioService(id, req.user.usuarioId, value);
     handleSuccess(res, 200, "Recinto del funcionario actualizado", funcionario);
   } catch (error) {
-    handleErrorServer(res, 500, error.message);
+    return responderErrorFuncionario(res, error, "Error al cambiar el recinto del funcionario");
   }
 }
 
@@ -59,7 +71,7 @@ export async function desactivarFuncionarioController(req, res) {
     const funcionario = await desactivarFuncionarioService(id, req.user.usuarioId);
     handleSuccess(res, 200, "Funcionario desactivado", funcionario);
   } catch (error) {
-    handleErrorServer(res, 500, error.message);
+    return responderErrorFuncionario(res, error, "Error al desactivar el funcionario");
   }
 }
 
@@ -70,7 +82,7 @@ export async function reactivarFuncionarioController(req, res) {
     const funcionario = await reactivarFuncionarioService(id, req.user.usuarioId);
     handleSuccess(res, 200, "Funcionario reactivado", funcionario);
   } catch (error) {
-    handleErrorServer(res, 500, error.message);
+    return responderErrorFuncionario(res, error, "Error al reactivar el funcionario");
   }
 }
 
@@ -79,10 +91,9 @@ export async function cambiarPasswordTemporalController(req, res) {
     const { error, value } = validatePasswordTemporal(req.body);
     if (error) return handleErrorClient(res, 400, "Datos inválidos", error.details);
 
-    // El funcionario y su sesión vienen de authMiddleware: la sesión actual sigue abierta
     await cambiarPasswordTemporalService(req.user.usuarioId, req.user.sesionId, value);
     handleSuccess(res, 200, "Contraseña actualizada");
   } catch (error) {
-    handleErrorServer(res, 500, error.message);
+    return responderErrorFuncionario(res, error, "Error al cambiar la contraseña");
   }
 }

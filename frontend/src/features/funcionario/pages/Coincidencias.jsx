@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCoincidencias } from "../hooks/useCoincidencias";
 import MatchCard from "../components/MatchCard";
@@ -6,7 +6,6 @@ import MatchCard from "../components/MatchCard";
 const ESTILO_CAMPO =
   "w-32 rounded-lg border border-slate-300 px-3 py-2 font-normal focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20";
 
-// Qué decir según se busquen avisos candidatos para un objeto, o objetos candidatos para un aviso
 const TEXTOS_POR_MODO = {
   objeto: {
     subtitulo: "Avisos de pérdida que podrían corresponder a un objeto del inventario.",
@@ -27,16 +26,27 @@ const TEXTOS_POR_MODO = {
 };
 
 export default function Coincidencias() {
-  const [searchParams] = useSearchParams();
-  // ?avisoId= viene del botón "Ver objetos candidatos" del Foro; ?objetoId= viene del Inventario.
-  // Si no llega ninguno, se mantiene el comportamiento de siempre (buscar avisos para un objeto).
-  const avisoIdParam = searchParams.get("avisoId");
-  const objetoIdParam = searchParams.get("objetoId");
-  const modo = avisoIdParam ? "aviso" : "objeto";
-  const idInicial = Number(avisoIdParam || objetoIdParam) || 9001;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [consultaInicial] = useState(() => {
+    const avisoIdParam = searchParams.get("avisoId");
+    const objetoIdParam = searchParams.get("objetoId");
+    const id = Number(avisoIdParam || objetoIdParam);
+
+    return {
+      modo: avisoIdParam ? "aviso" : "objeto",
+      idInicial: Number.isSafeInteger(id) && id > 0 ? id : null,
+    };
+  });
+  const { modo, idInicial } = consultaInicial;
+
+  useEffect(() => {
+    if (searchParams.has("avisoId") || searchParams.has("objetoId")) {
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const { resultado, loading, error, buscar } = useCoincidencias(modo, idInicial);
-  const [idIngresado, setIdIngresado] = useState(String(idInicial));
+  const [idIngresado, setIdIngresado] = useState(idInicial ? String(idInicial) : "");
 
   const textos = TEXTOS_POR_MODO[modo];
 
@@ -53,7 +63,7 @@ export default function Coincidencias() {
       <header className="border-b border-slate-200 bg-white">
         <div className="px-6 py-4">
           <h1 className="text-2xl font-bold text-slate-900">Coincidencias</h1>
-          <p className="text-sm text-slate-500">{textos.subtitulo} Es una ayuda: la decisión es del funcionario (RF20).</p>
+          <p className="text-sm text-slate-500">{textos.subtitulo} Es una ayuda: la decisión es del funcionario.</p>
         </div>
       </header>
 
@@ -106,6 +116,8 @@ export default function Coincidencias() {
                     key={coincidencia.avisoId ?? coincidencia.objetoId}
                     coincidencia={coincidencia}
                     tipo={textos.tipoTarjeta}
+                    idConsultado={idConsultado}
+                    onCitado={() => buscar(idConsultado)}
                   />
                 ))}
               </section>

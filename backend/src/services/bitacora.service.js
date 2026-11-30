@@ -2,7 +2,6 @@ import { prisma } from "../config/configDb.js";
 
 export async function visualizarBitacoraService({ pagina = 1, tipoAccion, tablaAfectada }) {
   try {
-    //Solo se trae el nombre del administrador, nunca el resto de sus datos (passwordHash, etc.)
     return await prisma.bitacora.findMany({
       where: { tipoAccion, tablaAfectada },
       include: {

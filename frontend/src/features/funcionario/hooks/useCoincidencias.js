@@ -13,6 +13,8 @@ export function useCoincidencias(modo, idInicial) {
   const claveConsulta = `${modo}:${targetId}:${intento}`;
 
   useEffect(() => {
+    if (!targetId) return undefined;
+
     let cancelado = false;
 
     SERVICIO_POR_MODO[modo](targetId)
@@ -43,7 +45,7 @@ export function useCoincidencias(modo, idInicial) {
 
   const resultado = consultaActual?.resultado ?? null;
   const error = consultaActual?.error ?? null;
-  const loading = consultaActual === null;
+  const loading = targetId !== null && consultaActual === null;
 
   return { resultado, loading, error, buscar };
 }

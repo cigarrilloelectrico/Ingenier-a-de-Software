@@ -40,5 +40,9 @@ export function useSesion(rolPermitido) {
     }
   };
 
-  return { usuario, revisando, cerrarSesion };
+  const actualizarUsuario = (datos) => {
+    setUsuario((usuarioActual) => (usuarioActual ? { ...usuarioActual, ...datos } : usuarioActual));
+  };
+
+  return { usuario, revisando, cerrarSesion, actualizarUsuario };
 }

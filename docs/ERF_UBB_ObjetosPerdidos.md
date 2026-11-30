@@ -46,7 +46,7 @@ De ese principio se desprenden tres consecuencias que atraviesan todo el documen
 
 ### RF1 Registro del alumno con correo institucional
 
-El usuario que se registra por primera vez en la plataforma ingresa su correo institucional y acepta los términos de uso. El sistema acepta únicamente correos con el dominio `@alumnos.ubiobio.cl`, de hasta 254 caracteres y que no estén ya registrados, y rechaza cualquier otro indicando el motivo exacto del rechazo. En este paso no se solicita contraseña. Aceptado el correo, el sistema crea la cuenta con rol de alumno en estado no verificado, sin acceso a ninguna función de la plataforma, y envía el código de verificación.
+El usuario que se registra por primera vez en la plataforma ingresa su correo institucional. El sistema acepta únicamente correos con el dominio `@alumnos.ubiobio.cl`, de hasta 254 caracteres y que no estén ya registrados, y rechaza cualquier otro indicando el motivo exacto del rechazo. En este paso no se solicita contraseña. Aceptado el correo, el sistema crea la cuenta con rol de alumno en estado no verificado, sin acceso a ninguna función de la plataforma, y envía el código de verificación.
 
 ### RF2 Verificación del correo institucional
 

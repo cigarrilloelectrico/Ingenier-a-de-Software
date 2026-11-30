@@ -291,9 +291,8 @@ además al titular de la cuenta en los casos de uso de acceso.
 **Flujo principal**
 
 1. El visitante ingresa a la plataforma e inicia el proceso de registro.
-2. El sistema presenta el formulario de registro, que solicita únicamente el correo institucional y
-   la aceptación de los términos de uso.
-3. El visitante ingresa su correo institucional y acepta los términos de uso.
+2. El sistema presenta el formulario de registro, que solicita únicamente el correo institucional.
+3. El visitante ingresa su correo institucional.
 4. El sistema valida que el correo tenga el dominio `@alumnos.ubiobio.cl`, que no exceda 254
    caracteres y que no esté ya registrado.
 5. El sistema crea la cuenta con **rol de alumno** en estado **no verificado**, sin acceso a ninguna
@@ -312,7 +311,6 @@ además al titular de la cuenta en los casos de uso de acceso.
 - _4b. El correo excede los 254 caracteres._ El sistema rechaza el registro indicando el motivo
   exacto.
 - _4c. El correo ya está registrado._ El sistema rechaza el registro indicando el motivo exacto.
-- _3a. El visitante no acepta los términos de uso._ El sistema no permite el envío.
 
 **Reglas de negocio**
 

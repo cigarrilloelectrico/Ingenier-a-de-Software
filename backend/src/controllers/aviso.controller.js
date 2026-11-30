@@ -28,11 +28,16 @@ function borrarFotoAnterior(fotoUrl) {
   fs.rmSync(path.join(UPLOADS_DIR, nombre), { force: true });
 }
 
-function responderErrorAviso(res, error) {
-  if (error.statusCode) {
+function responderErrorAviso(res, error, mensajeGenerico) {
+  const statusCode = error?.statusCode;
+
+  if (Number.isInteger(statusCode) && statusCode >= 400 && statusCode < 500) {
     return handleErrorClient(res, error.statusCode, error.message);
   }
-  return handleErrorServer(res, 500, "Error al modificar el aviso", error);
+
+  const statusServidor =
+    Number.isInteger(statusCode) && statusCode >= 500 && statusCode <= 599 ? statusCode : 500;
+  return handleErrorServer(res, statusServidor, mensajeGenerico, error);
 }
 
 export async function verificarAvisoEditableController(req, res, next) {
@@ -40,7 +45,7 @@ export async function verificarAvisoEditableController(req, res, next) {
     await obtenerAvisoEditableService(Number(req.params.id), req.user.usuarioId);
     next();
   } catch (error) {
-    responderErrorAviso(res, error);
+    responderErrorAviso(res, error, "Error al verificar si el aviso puede modificarse");
   }
 }
 
@@ -67,10 +72,7 @@ export async function crearAvisoController(req, res) {
 
     return handleSuccess(res, 201, "Aviso de pérdida publicado exitosamente", nuevoAviso);
   } catch (error) {
-    if (error.statusCode) {
-      return handleErrorClient(res, error.statusCode, error.message);
-    }
-    return handleErrorServer(res, 500, "Error al publicar el aviso de pérdida", error);
+    return responderErrorAviso(res, error, "Error al publicar el aviso de pérdida");
   }
 }
 
@@ -79,10 +81,7 @@ export async function obtenerMisAvisosController(req, res) {
     const avisos = await obtenerMisAvisosService(req.user.usuarioId);
     return handleSuccess(res, 200, "Avisos obtenidos exitosamente", avisos);
   } catch (error) {
-    if (error.statusCode) {
-      return handleErrorClient(res, error.statusCode, error.message);
-    }
-    return handleErrorServer(res, 500, "Error al consultar los avisos del alumno", error);
+    return responderErrorAviso(res, error, "Error al consultar los avisos del alumno");
   }
 }
 
@@ -115,7 +114,7 @@ export async function actualizarAvisoController(req, res) {
     return handleSuccess(res, 200, "Aviso actualizado exitosamente", aviso);
   } catch (error) {
     borrarFotoSubida(req.file);
-    return responderErrorAviso(res, error);
+    return responderErrorAviso(res, error, "Error al modificar el aviso");
   }
 }
 
@@ -124,7 +123,7 @@ export async function cerrarAvisoController(req, res) {
     const aviso = await cerrarAvisoService(Number(req.params.id), req.user.usuarioId, req.body);
     return handleSuccess(res, 200, "Aviso cerrado exitosamente", aviso);
   } catch (error) {
-    return responderErrorAviso(res, error);
+    return responderErrorAviso(res, error, "Error al cerrar el aviso");
   }
 }
 

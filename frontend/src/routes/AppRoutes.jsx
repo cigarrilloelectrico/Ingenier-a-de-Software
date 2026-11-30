@@ -13,7 +13,7 @@ export default function AppRoutes() {
       <Route path="/" element={<Login />} />
       <Route path="/login" element={<Login />} />
 
-      {/* RF1: registro de alumno. Pendiente: verificar código (RF2) y definir contraseña (RF3). */}
+      {/* Registro, verificación del correo y contraseña de alumno. */}
       <Route path="/alumno/registro" element={<RegistroAlumno />} />
 
       {/* Solo con sesión de funcionario */}

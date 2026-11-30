@@ -30,6 +30,7 @@ export async function visualizarInventarioController(req, res) {
     const objetos = await visualizarInventarioService(value);
     handleSuccess(res, 200, "Inventario obtenido", objetos);
   } catch (error) {
+    if (error.statusCode) return handleErrorClient(res, error.statusCode, error.message);
     handleErrorServer(res, 500, error.message);
   }
 }
@@ -70,6 +71,7 @@ export async function actualizarObjetoController(req, res) {
     const objeto = await actualizarObjetoService(id, req.user.recintoId, value);
     handleSuccess(res, 200, "Objeto actualizado", objeto);
   } catch (error) {
+    if (error.statusCode) return handleErrorClient(res, error.statusCode, error.message);
     handleErrorServer(res, 500, error.message);
   }
 }

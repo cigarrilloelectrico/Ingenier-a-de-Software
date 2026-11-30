@@ -1,5 +1,7 @@
 import { prisma } from "../config/configDb.js";
 
+const errorHttp = (statusCode, message) => Object.assign(new Error(message), { statusCode });
+
 export async function visualizarRecintosService({ estado }) {
   try {
     return await prisma.recinto.findMany({
@@ -7,17 +9,16 @@ export async function visualizarRecintosService({ estado }) {
       orderBy: { nombre: "asc" },
     });
   } catch (error) {
+    if (error.statusCode) throw error;
     throw new Error(`Error al obtener los recintos ${error.message}`);
   }
 }
 
 export async function crearRecintoService(administradorId, { nombre, latitud, longitud, horarioAtencion }) {
   try {
-    //Validaciones regla de negocio
     const recintoExistente = await prisma.recinto.findUnique({ where: { nombre } });
-    if (recintoExistente) throw new Error("Ya existe un recinto con ese nombre.");
+    if (recintoExistente) throw errorHttp(409, "Ya existe un recinto con ese nombre.");
 
-    //Crear el recinto y registrarlo en la bitácora juntos: o se guardan los dos o ninguno (RF45)
     return await prisma.$transaction(async (transaccion) => {
       const recinto = await transaccion.recinto.create({
         data: { nombre, latitud, longitud, horarioAtencion },
@@ -36,6 +37,8 @@ export async function crearRecintoService(administradorId, { nombre, latitud, lo
       return recinto;
     });
   } catch (error) {
+    if (error.statusCode) throw error;
+    if (error.code === "P2002") throw errorHttp(409, "Ya existe un recinto con ese nombre.");
     throw new Error(`Error al crear el recinto ${error.message}`);
   }
 }
@@ -46,10 +49,10 @@ export async function actualizarRecintoService(recintoId, administradorId, { nom
     const recinto = await prisma.recinto.findUnique({ where: { recintoId } });
 
     //Validaciones regla de negocio
-    if (!recinto) throw new Error("Recinto no encontrado.");
+    if (!recinto) throw errorHttp(404, "Recinto no encontrado.");
     if (nombre && nombre !== recinto.nombre) {
       const recintoMismoNombre = await prisma.recinto.findUnique({ where: { nombre } });
-      if (recintoMismoNombre) throw new Error("Ya existe un recinto con ese nombre.");
+      if (recintoMismoNombre) throw errorHttp(409, "Ya existe un recinto con ese nombre.");
     }
 
     //Actualizar el recinto y registrar el cambio en la bitácora
@@ -65,7 +68,7 @@ export async function actualizarRecintoService(recintoId, administradorId, { nom
           tipoAccion: "EditarRecinto",
           tablaAfectada: "Recinto",
           registroAfectadoId: recintoId,
-         valorAnterior: JSON.stringify(recinto), // Transformar el objeto de JS en un string formato JSON
+         valorAnterior: JSON.stringify(recinto),
          valorNuevo: JSON.stringify(recintoActualizado),
         },
       });
@@ -73,6 +76,8 @@ export async function actualizarRecintoService(recintoId, administradorId, { nom
       return recintoActualizado;
     });
   } catch (error) {
+    if (error.statusCode) throw error;
+    if (error.code === "P2002") throw errorHttp(409, "Ya existe un recinto con ese nombre.");
     throw new Error(`Error al actualizar el recinto ${error.message}`);
   }
 }
@@ -83,8 +88,8 @@ export async function desactivarRecintoService(recintoId, administradorId) {
     const recinto = await prisma.recinto.findUnique({ where: { recintoId } });
 
     //Validaciones regla de negocio
-    if (!recinto) throw new Error("Recinto no encontrado.");
-    if (recinto.estado === "Inactivo") throw new Error("El recinto ya está desactivado.");
+    if (!recinto) throw errorHttp(404, "Recinto no encontrado.");
+    if (recinto.estado === "Inactivo") throw errorHttp(409, "El recinto ya está desactivado.");
 
     //No se puede desactivar si deja objetos sin custodia o funcionarios sin recinto 
     const objetosEnCustodia = await prisma.objeto.count({
@@ -94,7 +99,10 @@ export async function desactivarRecintoService(recintoId, administradorId) {
       where: { recintoId, rol: "Funcionario", estado: "Activo" },
     });
     if (objetosEnCustodia > 0 || funcionariosAsignados > 0) {
-      throw new Error(`No se puede desactivar: tiene ${objetosEnCustodia} objetos en custodia y ${funcionariosAsignados} funcionarios asignados.`);
+      throw errorHttp(
+        409,
+        `No se puede desactivar: tiene ${objetosEnCustodia} objetos en custodia y ${funcionariosAsignados} funcionarios asignados.`
+      );
     }
 
     //Desactivar el recinto y registrar el cambio en la bitácora
@@ -118,6 +126,7 @@ export async function desactivarRecintoService(recintoId, administradorId) {
       return recintoDesactivado;
     });
   } catch (error) {
+    if (error.statusCode) throw error;
     throw new Error(`Error al desactivar el recinto ${error.message}`);
   }
 }
@@ -128,8 +137,8 @@ export async function reactivarRecintoService(recintoId, administradorId) {
     const recinto = await prisma.recinto.findUnique({ where: { recintoId } });
 
     //Validaciones regla de negocio
-    if (!recinto) throw new Error("Recinto no encontrado.");
-    if (recinto.estado === "Activo") throw new Error("El recinto ya está activo.");
+    if (!recinto) throw errorHttp(404, "Recinto no encontrado.");
+    if (recinto.estado === "Activo") throw errorHttp(409, "El recinto ya está activo.");
 
     //Reactivar el recinto y registrar el cambio en la bitácora
     return await prisma.$transaction(async (transaccion) => {
@@ -152,6 +161,7 @@ export async function reactivarRecintoService(recintoId, administradorId) {
       return recintoReactivado;
     });
   } catch (error) {
+    if (error.statusCode) throw error;
     throw new Error(`Error al reactivar el recinto ${error.message}`);
   }
 }
