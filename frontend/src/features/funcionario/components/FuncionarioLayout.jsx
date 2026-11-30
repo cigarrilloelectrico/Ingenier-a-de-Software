@@ -27,10 +27,13 @@ const ENLACES = [
 
 export default function FuncionarioLayout() {
   const { usuario, revisando, cerrarSesion } = useSesion("Funcionario");
+  // Pasa a true cuando guarda su contraseña propia en el popup
   const [passwordCambiada, setPasswordCambiada] = useState(false);
 
+  // Mientras se revisa la sesión no se muestra nada: así nadie ve una pantalla que no le corresponde
   if (revisando) return null;
 
+  // Con la contraseña temporal no se muestra ninguna pantalla; el backend también las bloquea (RF35)
   const debeCambiarPassword = usuario.passwordTemporal && !passwordCambiada;
 
   return (

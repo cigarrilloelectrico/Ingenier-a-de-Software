@@ -16,9 +16,11 @@ export async function visualizarRecintosService({ estado }) {
 
 export async function crearRecintoService(administradorId, { nombre, latitud, longitud, horarioAtencion }) {
   try {
+    //Validaciones regla de negocio
     const recintoExistente = await prisma.recinto.findUnique({ where: { nombre } });
     if (recintoExistente) throw errorHttp(409, "Ya existe un recinto con ese nombre.");
 
+    //Crear el recinto y registrarlo en la bitácora juntos: o se guardan los dos o ninguno (RF45)
     return await prisma.$transaction(async (transaccion) => {
       const recinto = await transaccion.recinto.create({
         data: { nombre, latitud, longitud, horarioAtencion },

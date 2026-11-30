@@ -14,7 +14,9 @@ const INTENTOS_CODIGO_MAXIMOS = 3;
 const CODIGOS_POR_HORA_MAXIMOS = 3;
 const ERROR_CODIGO_REGISTRO = "El código no es válido o ha expirado. Solicita uno nuevo.";
 
+// Registra un alumno no verificado y envía el código de verificación por correo
 export const registrarAlumnoService = async ({ correo }) => {
+  // 1. Normalizar el correo y verificar que no esté registrado
   const correoNormalizado = correo.trim().toLowerCase();
   const existente = await prisma.usuario.findUnique({ where: { correo: correoNormalizado } });
 
@@ -112,10 +114,12 @@ export const registrarAlumnoService = async ({ correo }) => {
     };
   }
 
+  // 2. Generar y proteger el código de verificación
   const codigo = String(randomInt(100000, 1000000));
   const codigoHash = await bcrypt.hash(codigo, 10);
   let usuario;
   try {
+    // 3. Crear la cuenta y guardar el código con una vigencia de 15 minutos
     usuario = await prisma.usuario.create({
       data: {
         correo: correoNormalizado,
@@ -139,6 +143,7 @@ export const registrarAlumnoService = async ({ correo }) => {
     throw error;
   }
 
+  // 4. Enviar el código; si falla, evitar dejar una cuenta sin posibilidad de verificar
   try {
     await enviarCodigoVerificacion({ correo: usuario.correo, codigo });
   } catch (error) {
@@ -146,6 +151,7 @@ export const registrarAlumnoService = async ({ correo }) => {
     throw error;
   }
 
+  // 5. No devolver el código ni el hash al cliente
   return {
     usuario: {
       usuarioId: usuario.usuarioId,
@@ -263,6 +269,7 @@ export const verificarRegistroAlumnoService = async ({
   };
 };
 
+// rolesPermitidos: roles que pueden entrar por ese endpoint (ej: ["Funcionario", "Administrador"])
 const loginService = async ({ correo, password, rolesPermitidos }) => {
   const correoNormalizado = correo.trim().toLowerCase();
 
@@ -275,6 +282,7 @@ const loginService = async ({ correo, password, rolesPermitidos }) => {
 
   const now = new Date();
 
+  // 1. Verificar si la cuenta está en período de bloqueo temporal (15 minutos tras 5 fallos)
   if (usuario && usuario.bloqueoHastaAt && usuario.bloqueoHastaAt > now) {
     const minutosRestantes = Math.ceil(
       (usuario.bloqueoHastaAt.getTime() - now.getTime()) / (60 * 1000)
@@ -285,6 +293,7 @@ const loginService = async ({ correo, password, rolesPermitidos }) => {
     };
   }
 
+  // 2. Validar existencia, rol permitido y contraseña (argon2, o bcrypt en cuentas antiguas)
   const tieneRolPermitido = usuario && rolesPermitidos.includes(usuario.rol);
   const tienePassword = Boolean(usuario?.passwordHash);
   let passwordValida = false;
@@ -293,10 +302,12 @@ const loginService = async ({ correo, password, rolesPermitidos }) => {
     passwordValida = await verificarPassword(password, usuario.passwordHash);
   }
 
+  // Si falló el correo, el rol, la contraseña o la cuenta aún no está verificada
   const credencialesCorrectas = tieneRolPermitido && tienePassword && passwordValida && usuario.estado !== "NoVerificado";
 
   if (!credencialesCorrectas) {
     if (usuario && tieneRolPermitido) {
+      // Suma atómica en la base de datos: con muchos intentos en paralelo, cada uno cuenta igual
       const usuarioActualizado = await prisma.usuario.update({
         where: { usuarioId: usuario.usuarioId },
         data: { intentosFallidos: { increment: 1 } },
@@ -310,12 +321,14 @@ const loginService = async ({ correo, password, rolesPermitidos }) => {
       }
     }
 
+    // Mensaje unificado de seguridad según RF4
     return {
       error: "Credenciales inválidas o cuenta no disponible.",
       statusCode: 401,
     };
   }
 
+  // 3. Resetear el contador de intentos fallidos al acertar la contraseña
   if (usuario.intentosFallidos > 0 || usuario.bloqueoHastaAt) {
     await prisma.usuario.update({
       where: { usuarioId: usuario.usuarioId },
@@ -323,6 +336,8 @@ const loginService = async ({ correo, password, rolesPermitidos }) => {
     });
   }
 
+  // La contraseña es correcta: si estaba guardada con bcrypt se regenera con argon2, sin que el usuario note nada.
+  // Solo si nadie la cambió en ese mismo instante (el where compara el hash leído), y si falla no impide entrar
   if (esHashAntiguo(usuario.passwordHash)) {
     try {
       await prisma.usuario.updateMany({
@@ -334,6 +349,7 @@ const loginService = async ({ correo, password, rolesPermitidos }) => {
     }
   }
 
+  // 4. Excepción explícita de cuenta bloqueada
   if (usuario.estado === "Bloqueado") {
     return {
       error: "Su cuenta ha sido bloqueada por acumulación de sanciones (strikes). Debe contactarse de manera presencial con Rectoría para solucionar su situación.",
@@ -341,6 +357,7 @@ const loginService = async ({ correo, password, rolesPermitidos }) => {
     };
   }
 
+  // 5. Cuenta de funcionario desactivada por el administrador (RF37)
   if (usuario.estado === "Desactivado") {
     return {
       error: "Su cuenta fue desactivada. Contacte al administrador.",
@@ -348,6 +365,7 @@ const loginService = async ({ correo, password, rolesPermitidos }) => {
     };
   }
 
+  // 6. Verificar que la cuenta esté activa
   if (usuario.estado !== "Activo") {
     return {
       error: "Acceso denegado. La cuenta no se encuentra activa.",
@@ -355,6 +373,7 @@ const loginService = async ({ correo, password, rolesPermitidos }) => {
     };
   }
 
+  // 7. La contraseña temporal del funcionario caduca a los 7 días (RF35)
   if (usuario.passwordTemporal && usuario.passwordExpiredAt && usuario.passwordExpiredAt < now) {
     return {
       error: "Su contraseña temporal caducó. Contacte al administrador.",
@@ -362,6 +381,7 @@ const loginService = async ({ correo, password, rolesPermitidos }) => {
     };
   }
 
+  // 8. Crear la sesión en la base de datos
   const tempHash = `temp-${randomUUID()}`;
   const expiraAt = new Date(Date.now() + SESSION_MAX_MS);
 
@@ -374,6 +394,7 @@ const loginService = async ({ correo, password, rolesPermitidos }) => {
     },
   });
 
+  // Generar JWT con sesionId para validar en authMiddleware
   const token = jwt.sign(
     {
       sesionId: sesion.sesionId,
@@ -384,6 +405,7 @@ const loginService = async ({ correo, password, rolesPermitidos }) => {
     { algorithm: "HS256", expiresIn: Math.floor(SESSION_MAX_MS / 1000) }
   );
 
+  // Actualizar la sesión con el hash real del token
   await prisma.sesion.update({
     where: { sesionId: sesion.sesionId },
     data: { tokenHash: hashToken(token) },
@@ -400,6 +422,7 @@ const loginService = async ({ correo, password, rolesPermitidos }) => {
       rol: usuario.rol,
       carrera: usuario.carrera?.nombre || null,
       fotoUrl: usuario.fotoUrl,
+      // true = el front debe mostrar el cambio obligatorio de contraseña antes de cualquier pantalla (RF35)
       passwordTemporal: usuario.passwordTemporal,
     },
   };
@@ -411,9 +434,13 @@ export const loginAlumnoService = (credentials) =>
 export const loginFuncionarioService = (credentials) =>
   loginService({ ...credentials, rolesPermitidos: ["Funcionario"] });
 
+// Personal de la UBB (@ubiobio.cl): funcionarios y administradores entran por el mismo formulario
 export const loginPersonalService = (credentials) =>
   loginService({ ...credentials, rolesPermitidos: ["Funcionario", "Administrador"] });
 
+/**
+ * Servicio para cerrar la sesión en la base de datos.
+ */
 export const logoutService = async (sesionId) => {
   if (!sesionId) return;
 
@@ -423,6 +450,9 @@ export const logoutService = async (sesionId) => {
   });
 };
 
+/**
+ * Obtiene los datos del perfil del usuario actualmente autenticado.
+ */
 export const obtenerPerfilService = async (usuarioId) => {
   const usuario = await prisma.usuario.findUnique({
     where: { usuarioId },

@@ -2,6 +2,7 @@ import { prisma } from "../config/configDb.js";
 
 const errorHttp = (statusCode, message) => Object.assign(new Error(message), { statusCode });
 
+// Quién entregó el objeto: el alumno elegido o, si no se eligió ninguno, el funcionario que lo registra
 async function resolverEntregadoPor(entregadoPorAlumnoId, funcionarioId) {
   if (entregadoPorAlumnoId) {
     const alumno = await prisma.usuario.findUnique({ where: { usuarioId: entregadoPorAlumnoId } });
@@ -38,6 +39,7 @@ export async function visualizarInventarioService({ pagina = 1, recintoId, tipoO
 }
 
 export async function registrarObjetoService(funcionarioId, recintoFuncionarioId, { tipoObjetoId, recintoHallazgoId, color, descripcion, fechaRecepcion, entregadoPorAlumnoId, fotosUrl }) {
+  //Validar que el tipo y el recinto del hallazgo existan y estén activos
   const tipoObjeto = await prisma.tipoObjeto.findUnique({ where: { tipoObjetoId } });
   if (!tipoObjeto) throw errorHttp(404, "El tipo de objeto no existe.");
   if (tipoObjeto.estado !== "Activo") {
@@ -52,6 +54,7 @@ export async function registrarObjetoService(funcionarioId, recintoFuncionarioId
     throw errorHttp(409, "El recinto del hallazgo no está activo.");
   }
 
+  //Validaciones regla de negocio
   if (fechaRecepcion > new Date()) {
     const error = new Error("La fecha de recepción no puede ser futura.");
     error.statusCode = 400;
@@ -63,8 +66,11 @@ export async function registrarObjetoService(funcionarioId, recintoFuncionarioId
     throw error;
   }
 
+  // resolverEntregadoPor puede lanzar su propio error (ej: el alumno elegido no existe);
+  // no se envuelve en try/catch aquí para no perder su statusCode
   const entrega = await resolverEntregadoPor(entregadoPorAlumnoId, funcionarioId);
 
+  //Registrar el objeto en el recinto del funcionario junto con sus fotos
   return await prisma.objeto.create({
     data: {
       recintoId: recintoFuncionarioId,
@@ -84,11 +90,13 @@ export async function registrarObjetoService(funcionarioId, recintoFuncionarioId
 
 export async function actualizarObjetoService(objetoId, recintoFuncionarioId, { tipoObjetoId, recintoHallazgoId, color, descripcion, fechaRecepcion, entregadoPorAlumnoId }) {
   try {
+    //Encontrar el objeto a actualizar   
     const objeto = await prisma.objeto.findUnique({
       where: { objetoId },
       include: { citaciones: true },
     });
 
+    //Validaciones regla de negocio
     if (!objeto) throw errorHttp(404, "Objeto no encontrado.");
     if (objeto.recintoId !== recintoFuncionarioId) {
       throw errorHttp(403, "Solo puedes modificar objetos de tu recinto.");
@@ -116,11 +124,13 @@ export async function actualizarObjetoService(objetoId, recintoFuncionarioId, { 
       }
     }
 
+    //Si se corrige quién lo entregó, se valida el alumno y se actualiza también su nombre
     let entrega = {};
     if (entregadoPorAlumnoId) {
       entrega = await resolverEntregadoPor(entregadoPorAlumnoId, objeto.registradoPorId);
     }
 
+    //Validaciones Actualizar el objeto con los parametros
     return await prisma.objeto.update({
       where: { objetoId },
       data: {

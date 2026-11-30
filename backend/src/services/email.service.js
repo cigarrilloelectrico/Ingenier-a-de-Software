@@ -58,6 +58,7 @@ export async function enviarCodigoVerificacion({ correo, codigo }) {
 
 }
 
+// Aviso de cuenta de funcionario creada con su contraseña temporal de 6 dígitos (RF35)
 export async function enviarPasswordTemporal({ correo, nombre, claveTemporal }) {
   await enviarCorreo({
     from: EMAIL_FROM,
