@@ -434,7 +434,7 @@ export const loginAlumnoService = (credentials) =>
 export const loginFuncionarioService = (credentials) =>
   loginService({ ...credentials, rolesPermitidos: ["Funcionario"] });
 
-// Personal de la UBB (@ubiobio.cl): funcionarios y administradores entran por el mismo formulario
+// Personal de la UBB: funcionarios y administradores entran por el mismo formulario
 export const loginPersonalService = (credentials) =>
   loginService({ ...credentials, rolesPermitidos: ["Funcionario", "Administrador"] });
 

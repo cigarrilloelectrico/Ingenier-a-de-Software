@@ -52,7 +52,6 @@ export const loginFuncionarioSchema = z.object({
     .trim()
     .toLowerCase()
     // TEMPORAL para pruebas: acepta cualquier correo. Para volver a exigir el institucional, agregar
-    // .refine((val) => val.endsWith("@ubiobio.cl"), { message: "Debe ingresar un correo institucional válido." })
     .email("El formato del correo electrónico no es válido."),
   password: z
     .string({ required_error: "La contraseña es obligatoria." })

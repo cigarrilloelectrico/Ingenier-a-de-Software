@@ -57,7 +57,7 @@ export const funcionarioBodyValidation = Joi.object({
     "string.empty": `El campo apellidos no puede estar vacío`,
     "any.required": `El campo apellidos es obligatorio`,
   }),
-  // TEMPORAL para pruebas: acepta cualquier correo. Para volver a exigir el institucional, agregar .pattern(/@ubiobio\.cl$/)
+  // Acepta cualquier correo: el funcionario no necesita uno institucional
   correo: Joi.string().trim().lowercase().max(254).email().required().messages({
     "string.base": `El campo correo debe ser un texto`,
     "string.max": `El correo no puede superar los 254 caracteres`,

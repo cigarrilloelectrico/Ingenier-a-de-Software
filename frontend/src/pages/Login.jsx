@@ -75,7 +75,7 @@ export default function Login() {
                 type="email"
                 value={correo}
                 onChange={(evento) => setCorreo(evento.target.value)}
-                placeholder="nombre@ubiobio.cl"
+                placeholder="nombre@correo.cl"
                 autoComplete="username"
                 autoFocus
                 className={ESTILO_CAMPO_VIDRIO}
