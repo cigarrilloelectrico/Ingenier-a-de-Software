@@ -73,7 +73,7 @@ export default function TablaFuncionarios({ funcionarios, onCambiarRecinto, onDe
                       <button
                         type="button"
                         onClick={() => onDesactivar(funcionario)}
-                        className={`${ESTILO_ACCION} text-red-700 hover:bg-red-50`}
+                        className={`${ESTILO_ACCION} w-24 text-center text-red-700 hover:bg-red-50`}
                       >
                         Desactivar
                       </button>
@@ -81,7 +81,7 @@ export default function TablaFuncionarios({ funcionarios, onCambiarRecinto, onDe
                       <button
                         type="button"
                         onClick={() => onReactivar(funcionario)}
-                        className={`${ESTILO_ACCION} text-green-800 hover:bg-green-50`}
+                        className={`${ESTILO_ACCION} w-24 text-center text-green-800 hover:bg-green-50`}
                       >
                         Reactivar
                       </button>
