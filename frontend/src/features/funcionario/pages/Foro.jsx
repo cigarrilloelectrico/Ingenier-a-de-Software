@@ -53,7 +53,7 @@ export default function Foro() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-6 py-4">
           <h1 className="text-2xl font-bold text-slate-900">Foro de avisos</h1>
-          <p className="text-sm text-slate-500">Avisos de pérdida publicados por los alumnos de toda la universidad (RF18)</p>
+          <p className="text-sm text-slate-500">Avisos de pérdida publicados por alumnos de toda la universidad.</p>
         </div>
       </header>
 

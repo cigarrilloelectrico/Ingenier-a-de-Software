@@ -5,7 +5,7 @@ import Joi from "joi";
  *        Acepta el rut con o sin puntos y lo devuelve normalizado sin puntos: 12345678-9.
  *        Quita los ceros a la izquierda para que 01234567-4 y 1234567-4 no pasen como dos ruts distintos.
  */
-function validarRut(valor, helpers) {
+export function validarRut(valor, helpers) {
   const rut = valor.replace(/\./g, "").toUpperCase().replace(/^0+/, "");
   if (!/^\d{7,8}-[\dK]$/.test(rut)) return helpers.error("rut.formato");
 

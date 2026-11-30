@@ -63,7 +63,7 @@ export default function Coincidencias() {
       <header className="border-b border-slate-200 bg-white">
         <div className="px-6 py-4">
           <h1 className="text-2xl font-bold text-slate-900">Coincidencias</h1>
-          <p className="text-sm text-slate-500">{textos.subtitulo} Es una ayuda: la decisión es del funcionario (RF20).</p>
+          <p className="text-sm text-slate-500">{textos.subtitulo} Es una ayuda: la decisión es del funcionario.</p>
         </div>
       </header>
 

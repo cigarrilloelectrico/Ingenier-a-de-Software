@@ -71,6 +71,87 @@ export async function obtenerAlumnoService(alumnoId) {
   }
 }
 
+export async function actualizarPerfilAlumnoService(alumnoId, datos, archivoFoto = null) {
+  try {
+    const alumno = await prisma.usuario.findFirst({
+      where: { usuarioId: alumnoId, rol: "Alumno" },
+      select: {
+        usuarioId: true,
+        nombre: true,
+        apellidos: true,
+        rut: true,
+        carreraId: true,
+        fotoUrl: true,
+      },
+    });
+
+    if (!alumno) throw errorHttp(404, "Alumno no encontrado.");
+
+    const camposFijos = ["rut", "nombre", "apellidos", "carreraId"];
+    for (const campo of camposFijos) {
+      if (alumno[campo] && datos[campo] && String(alumno[campo]) !== String(datos[campo])) {
+        throw errorHttp(409, "Los datos personales ya registrados no se pueden modificar.");
+      }
+    }
+
+    const rut = alumno.rut || datos.rut;
+    const nombre = alumno.nombre || datos.nombre;
+    const apellidos = alumno.apellidos || datos.apellidos;
+    const carreraId = alumno.carreraId || datos.carreraId;
+    const perfilIncompleto = !alumno.rut || !alumno.nombre || !alumno.apellidos || !alumno.carreraId || !alumno.fotoUrl;
+
+    if (!rut || !nombre || !apellidos || !carreraId) {
+      throw errorHttp(400, "Completa tu RUT, nombre, apellidos y carrera.");
+    }
+    if (!alumno.fotoUrl && !archivoFoto) {
+      throw errorHttp(400, "Debes agregar una fotografía para completar tu perfil.");
+    }
+    if (!perfilIncompleto && !archivoFoto) {
+      throw errorHttp(400, "Selecciona una fotografía para actualizarla.");
+    }
+
+    if (!alumno.carreraId && carreraId) {
+      const carrera = await prisma.carrera.findFirst({
+        where: { carreraId, estado: "Activo" },
+        select: { carreraId: true },
+      });
+      if (!carrera) throw errorHttp(400, "La carrera seleccionada no está disponible.");
+    }
+
+    const datosActualizacion = {
+      ...(!alumno.rut ? { rut } : {}),
+      ...(!alumno.nombre ? { nombre } : {}),
+      ...(!alumno.apellidos ? { apellidos } : {}),
+      ...(!alumno.carreraId ? { carreraId } : {}),
+      ...(archivoFoto ? { fotoUrl: `/uploads/${archivoFoto.filename}` } : {}),
+    };
+
+    const perfilActualizado = await prisma.usuario.update({
+      where: { usuarioId: alumnoId },
+      data: datosActualizacion,
+      select: {
+        usuarioId: true,
+        nombre: true,
+        apellidos: true,
+        rut: true,
+        correo: true,
+        carreraId: true,
+        fotoUrl: true,
+        carrera: { select: { nombre: true } },
+      },
+    });
+
+    return {
+      alumno: perfilActualizado,
+      fotoAnterior: archivoFoto ? alumno.fotoUrl : null,
+    };
+  } catch (error) {
+    if (error.statusCode) throw error;
+    if (error.code === "P2002") throw errorHttp(409, "El RUT ya está asociado a otra cuenta.");
+    throw new Error(`Error al actualizar el perfil del alumno ${error.message}`);
+  }
+}
+
 export async function asignarStrikeService(alumnoId, funcionario, motivo) {
   try {
     const alumno = await prisma.usuario.findFirst({ where: { usuarioId: alumnoId, rol: "Alumno" } });

@@ -138,7 +138,7 @@ export default function CrearAviso() {
         <div className="mx-auto max-w-2xl px-6 py-4">
           <h1 className="text-2xl font-bold text-slate-900">Publicar aviso de pérdida</h1>
           <p className="text-sm text-slate-500">
-            El sistema no te muestra los objetos encontrados: describe lo que perdiste y un funcionario lo comparará (RF9).
+            Describe lo que perdiste; un funcionario comparará tu aviso con los objetos encontrados.
           </p>
         </div>
       </header>

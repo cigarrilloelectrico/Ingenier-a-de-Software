@@ -35,9 +35,9 @@ export async function crearAvisoService(datos, usuarioId, archivoFoto = null) {
     throw error;
   }
 
-  if (!usuario.nombre || !usuario.apellidos || !usuario.rut || !usuario.carreraId) {
+  if (!usuario.nombre || !usuario.apellidos || !usuario.rut || !usuario.carreraId || !usuario.fotoUrl) {
     const error = new Error(
-      "Debes tener tus datos personales completos (Nombre, Apellidos, Rut y Carrera) para poder publicar un aviso"
+      "Debes completar tu perfil (Nombre, Apellidos, RUT, Carrera y fotografía) para poder publicar un aviso"
     );
     error.statusCode = 409;
     throw error;
@@ -266,7 +266,7 @@ export async function obtenerMisAvisosService(usuarioId) {
 }
 
 export async function obtenerCatalogosService() {
-  const [recintos, tiposObjeto] = await Promise.all([
+  const [recintos, tiposObjeto, carreras] = await Promise.all([
     prisma.recinto.findMany({
       where: { estado: "Activo" },
       select: { recintoId: true, nombre: true },
@@ -277,9 +277,14 @@ export async function obtenerCatalogosService() {
       select: { tipoObjetoId: true, nombre: true },
       orderBy: { nombre: "asc" },
     }),
+    prisma.carrera.findMany({
+      where: { estado: "Activo" },
+      select: { carreraId: true, nombre: true },
+      orderBy: { nombre: "asc" },
+    }),
   ]);
 
-  return { recintos, tiposObjeto };
+  return { recintos, tiposObjeto, carreras };
 }
 
 export async function obtenerForoService({

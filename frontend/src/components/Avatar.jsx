@@ -27,6 +27,17 @@ function colorPorNombre(texto) {
 export default function Avatar({ persona, tamano = "h-9 w-9 text-sm", colores }) {
   const color = colores || colorPorNombre(persona.correo);
 
+  if (persona.fotoUrl) {
+    return (
+      <img
+        src={persona.fotoUrl}
+        alt=""
+        aria-hidden="true"
+        className={`shrink-0 rounded-full object-cover ${tamano}`}
+      />
+    );
+  }
+
   return (
     <span aria-hidden="true" className={`flex shrink-0 items-center justify-center rounded-full font-bold ${tamano} ${color}`}>
       {iniciales(persona)}

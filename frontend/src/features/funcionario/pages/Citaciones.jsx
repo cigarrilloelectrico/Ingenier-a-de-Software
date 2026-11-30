@@ -22,7 +22,7 @@ export default function Citaciones() {
       <header className="border-b border-slate-200 bg-white">
         <div className="px-6 py-4">
           <h1 className="text-2xl font-bold text-slate-900">Citaciones vigentes</h1>
-          <p className="text-sm text-slate-500">Alumnos citados a presentarse por un objeto, pendientes de resolver (RF21-25).</p>
+          <p className="text-sm text-slate-500">Citaciones a alumnos pendientes de resolver por la entrega de un objeto.</p>
         </div>
       </header>
 

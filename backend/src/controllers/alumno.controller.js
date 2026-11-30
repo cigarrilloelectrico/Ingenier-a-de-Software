@@ -1,6 +1,31 @@
-import { visualizarAlumnosService, obtenerAlumnoService, asignarStrikeService, desbloquearAlumnoService } from "../services/alumno.service.js";
+import fs from "node:fs";
+import path from "node:path";
+import {
+  visualizarAlumnosService,
+  obtenerAlumnoService,
+  asignarStrikeService,
+  desbloquearAlumnoService,
+  actualizarPerfilAlumnoService,
+} from "../services/alumno.service.js";
 import { handleSuccess, handleErrorClient, handleErrorServer } from "../handlers/responseHandlers.js";
-import { validateAlumnoQuery, validateStrikeBody, validateDesbloqueoBody } from "../validations/alumno.validations.js";
+import { validateAlumnoQuery, validateStrikeBody, validateDesbloqueoBody, validatePerfilAlumnoBody } from "../validations/alumno.validations.js";
+import { UPLOADS_DIR } from "../middleware/upload.middleware.js";
+import { obtenerDimensionesArchivoImagen } from "../utils/imageDimensions.js";
+
+function eliminarFotoSubida(archivo) {
+  if (archivo?.filename) fs.rmSync(path.join(UPLOADS_DIR, archivo.filename), { force: true });
+}
+
+function eliminarFotoAnterior(fotoUrl) {
+  const nombre = path.basename(fotoUrl || "");
+  if (!nombre) return;
+
+  try {
+    fs.rmSync(path.join(UPLOADS_DIR, nombre), { force: true });
+  } catch (error) {
+    console.error("No se pudo eliminar la fotografía anterior del perfil:", error);
+  }
+}
 
 function responderErrorAlumno(res, error, mensajeGenerico) {
   const statusCode = error?.statusCode;
@@ -78,5 +103,35 @@ export async function desbloquearAlumnoController(req, res) {
     return handleSuccess(res, 200, "Cuenta desbloqueada", alumno);
   } catch (error) {
     return responderErrorAlumno(res, error, "Error al desbloquear al alumno");
+  }
+}
+
+export async function actualizarPerfilAlumnoController(req, res) {
+  const { error, value } = validatePerfilAlumnoBody(req.body);
+  if (error) {
+    eliminarFotoSubida(req.file);
+    return handleErrorClient(res, 400, "Datos del perfil inválidos", error.details);
+  }
+
+  if (req.file) {
+    try {
+      const { ancho, alto } = await obtenerDimensionesArchivoImagen(req.file.path);
+      if (ancho < 300 || alto < 300) {
+        eliminarFotoSubida(req.file);
+        return handleErrorClient(res, 400, "La fotografía debe medir al menos 300 × 300 píxeles.");
+      }
+    } catch (errorImagen) {
+      eliminarFotoSubida(req.file);
+      return handleErrorClient(res, 400, errorImagen.message);
+    }
+  }
+
+  try {
+    const { alumno, fotoAnterior } = await actualizarPerfilAlumnoService(req.user.usuarioId, value, req.file);
+    if (req.file && fotoAnterior) eliminarFotoAnterior(fotoAnterior);
+    return handleSuccess(res, 200, "Perfil actualizado", alumno);
+  } catch (errorService) {
+    eliminarFotoSubida(req.file);
+    return responderErrorAlumno(res, errorService, "Error al actualizar el perfil del alumno");
   }
 }
