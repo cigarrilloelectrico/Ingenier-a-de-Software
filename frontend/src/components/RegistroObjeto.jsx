@@ -44,6 +44,7 @@ function RegistroObjeto({ onRegistrado, onCerrar }) {
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
 
+  // Busca alumnos mientras se escribe, esperando 300 ms para no consultar en cada tecla
   useEffect(() => {
     async function cargarDatos() {
       try {

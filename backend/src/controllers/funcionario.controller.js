@@ -91,6 +91,7 @@ export async function cambiarPasswordTemporalController(req, res) {
     const { error, value } = validatePasswordTemporal(req.body);
     if (error) return handleErrorClient(res, 400, "Datos inválidos", error.details);
 
+    // El funcionario y su sesión vienen de authMiddleware: la sesión actual sigue abierta
     await cambiarPasswordTemporalService(req.user.usuarioId, req.user.sesionId, value);
     handleSuccess(res, 200, "Contraseña actualizada");
   } catch (error) {
