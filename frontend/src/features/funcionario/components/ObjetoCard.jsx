@@ -18,15 +18,15 @@ export default function ObjetoCard({ objeto }) {
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-      <div className="aspect-[4/3] bg-slate-100">
+      <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-slate-100">
         {urlFoto ? (
           <img
             src={urlFoto}
             alt={objeto.tipoObjeto.nombre}
-            className="h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-slate-400">Sin foto</div>
+          <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-400">Sin foto</div>
         )}
       </div>
 
