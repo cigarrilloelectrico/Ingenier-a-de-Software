@@ -120,7 +120,7 @@ El usuario logueado con rol de funcionario registra en el inventario un objeto q
 
 ### RF16 Consulta del inventario general
 
-El usuario logueado con rol de funcionario consulta el inventario completo de objetos de todos los recintos, viendo de cada uno su tipo, color, señas, fotografía, recinto donde está depositado, fecha de ingreso, antigüedad en custodia y estado. El sistema presenta el listado en páginas de veinte objetos, ordenado por fecha de ingreso desde el más reciente, sin filtros en pantalla. La consulta es transversal a la Universidad y no se restringe a su propio recinto, para que el funcionario pueda reconocer un objeto declarado por un alumno aunque esté depositado en otro recinto.
+El usuario logueado con rol de funcionario consulta el inventario completo de objetos de todos los recintos, viendo de cada uno su tipo, color, señas, fotografía, recinto donde está depositado, fecha de ingreso, antigüedad en custodia y estado. Puede filtrar el inventario por recinto, tipo de objeto, estado y rango de fechas de ingreso. La consulta es transversal a la Universidad y no se restringe a su propio recinto, para que el funcionario pueda reconocer un objeto declarado por un alumno aunque esté depositado en otro recinto.
 
 ### RF17 Consulta del detalle y del historial de un objeto
 
